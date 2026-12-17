@@ -7,7 +7,33 @@ import tsParser from '@typescript-eslint/parser';
 export default [
   js.configs.recommended,
   {
-    ignores: ['dist/**', '.codex-deploy-temp/**', '.npm-cache/**', 'node_modules/**', 'public/sw.js'],
+    ignores: [
+      'build/**',
+      'dist/**',
+      '.codex-deploy-temp/**',
+      '.npm-cache/**',
+      '.tsbuild/**',
+      '.vercel/**',
+      'node_modules/**',
+      'public/sw.js',
+    ],
+  },
+  {
+    files: ['scripts/**/*.mjs', 'tests/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: {
+        AbortController: 'readonly',
+        Buffer: 'readonly',
+        URL: 'readonly',
+        clearTimeout: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly',
+      },
+    },
   },
   {
     files: ['src/**/*.{ts,tsx}'],

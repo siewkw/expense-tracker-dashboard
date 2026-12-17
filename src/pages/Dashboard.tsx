@@ -1,16 +1,15 @@
-import { useState } from 'react';
+import { useLocalMonthRange } from '../hooks/useLocalMonthRange';
 import { ArrowDownRight, ArrowUpRight, PiggyBank, ReceiptText, WalletCards } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, ErrorMessage, Field, Input, PageHeader, Skeleton } from '../components/ui';
 import { CHART_COLORS } from '../constants/finance';
-import { currentMonthDate, formatCurrency, formatPercent } from '../lib/format';
+import { formatCurrency, formatPercent } from '../lib/format';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { TravelReportingToggle } from '../components/TravelReportingToggle';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
 
 export function Dashboard() {
-  const [startDate, setStartDate] = useState(currentMonthDate());
-  const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
+  const { startDate, endDate, setStartDate, setEndDate } = useLocalMonthRange();
   const { includeTravelExpenses, setIncludeTravelExpenses } = useTravelReportingPreference();
   const { transactions, dailySummary, categorySummary, summary, profile, categories, loading, error } = useFinanceData({
     startDate,
@@ -89,7 +88,22 @@ export function Dashboard() {
               <LineChart data={trend} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
                 <XAxis dataKey="date" tick={{ fill: '#e0e7ff', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: '#e0e7ff', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
+                <Tooltip
+                  formatter={(value) => [formatCurrency(Number(value), currency), 'Spending']}
+                  labelFormatter={(label) => `Date ${label}`}
+                  contentStyle={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid rgba(199, 210, 254, 0.9)',
+                    borderRadius: '12px',
+                    boxShadow: '0 12px 30px rgba(30, 41, 59, 0.18)',
+                    color: '#0f172a',
+                    fontSize: '12px',
+                    padding: '10px 12px',
+                  }}
+                  labelStyle={{ color: '#475569', fontWeight: 600, marginBottom: '4px' }}
+                  itemStyle={{ color: '#0f172a', fontWeight: 700, padding: 0 }}
+                  wrapperStyle={{ outline: 'none', zIndex: 10 }}
+                />
                 <Line type="monotone" dataKey="spending" stroke="#ffffff" strokeWidth={3} dot={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -202,21 +216,22 @@ export function Dashboard() {
         </Card>
       </div>
 
-      <Card className={loading ? 'hidden' : 'mt-6'}>
+      <Card className={loading ? 'hidden' : 'recent-activity-card mt-6 w-full max-w-full !p-4 sm:!p-6'}>
         <SectionHeading title="Recent activity" description="Your latest money moments." />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
           {transactions.map((transaction) => (
-            <article key={transaction.id} className="flex items-center justify-between gap-4 rounded-2xl bg-slate-50 px-4 py-3.5 transition hover:bg-indigo-50/60">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand-600 shadow-sm">
-                  <ReceiptText size={18} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">{transaction.merchant ?? transaction.category}</p>
-                  <p className="mt-1 truncate text-xs text-slate-500">{transaction.category} · {transaction.occurred_on} · {transaction.payment_method ?? '-'}</p>
-                </div>
+            <article
+              key={transaction.id}
+              className="grid w-full max-w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border border-slate-200/70 bg-slate-50/70 px-3 py-3 transition hover:border-indigo-100 hover:bg-indigo-50/60 sm:gap-3 sm:px-4 sm:py-3.5"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200/60 sm:h-10 sm:w-10">
+                <ReceiptText size={17} />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold leading-5 text-ink">{transaction.merchant ?? transaction.category}</p>
+                <p className="recent-activity-details mt-0.5 text-xs leading-4 text-slate-500">{transaction.category} · {transaction.occurred_on} · {transaction.payment_method ?? '-'}</p>
               </div>
-              <p className="shrink-0 text-sm font-bold text-ink">{formatCurrency(transaction.amount, currency)}</p>
+              <p className="shrink-0 whitespace-nowrap text-right text-[13px] font-bold tabular-nums text-ink sm:text-sm">{formatCurrency(transaction.amount, currency)}</p>
             </article>
           ))}
         </div>

@@ -4,6 +4,7 @@ import { Button, Card, ErrorMessage, Field, Input, PageHeader, Select, Skeleton,
 import { EmptyState } from '../components/EmptyState';
 import { PAYMENT_METHODS } from '../constants/finance';
 import { formatCurrency } from '../lib/format';
+import { localDateKey } from '../lib/localDate';
 import { supabase } from '../lib/supabase';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useAuth } from '../providers/AuthProvider';
@@ -12,6 +13,7 @@ import type { TripTransactionValue } from '../components/TripTransactionFields';
 import { TripTransactionFields } from '../components/TripTransactionFields';
 import { useTrips } from '../hooks/useTrips';
 import { calculateCurrencyConversion } from '../lib/trips';
+import { RecurringExpenseManager } from '../components/RecurringExpenseManager';
 
 type ExpenseForm = {
   occurred_on: string;
@@ -24,7 +26,7 @@ type ExpenseForm = {
   trip: TripTransactionValue;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localDateKey;
 
 const emptyExpenseForm = (category = ''): ExpenseForm => ({
   occurred_on: today(),
@@ -62,6 +64,17 @@ export function Transactions() {
     if (!user) return;
     setListLoading(true);
     setListError('');
+    let processingErrorMessage = '';
+    if (offset === 0) {
+      const [recurringIncomeResult, recurringExpenseResult] = await Promise.all([
+        supabase.rpc('process_recurring_incomes', { p_as_of: today() }),
+        supabase.rpc('process_recurring_expenses', { p_as_of: today() }),
+      ]);
+      const processingError = [recurringIncomeResult, recurringExpenseResult].find((result) => result.error)?.error;
+      if (processingError) {
+        processingErrorMessage = `Recurring transactions could not be processed: ${processingError.message}. Existing history is shown below.`;
+      }
+    }
     const from = offset;
     const to = from + pageSize - 1;
     let query = supabase
@@ -86,12 +99,13 @@ export function Transactions() {
     const { data, error } = await query.range(from, to);
     setListLoading(false);
     if (error) {
-      setListError(error.message);
+      setListError(`We could not load transactions: ${error.message}`);
       return;
     }
     const nextRows = (data ?? []) as Transaction[];
     setTransactions((current) => (offset > 0 ? [...current, ...nextRows] : nextRows));
     setHasMore(nextRows.length === pageSize);
+    setListError(processingErrorMessage);
   }, [categoryFilter, paymentFilter, search, sortBy, typeFilter, user]);
 
   useEffect(() => {
@@ -200,6 +214,15 @@ export function Transactions() {
     <>
       <PageHeader title="Transactions" description="Search, filter, edit, and delete expenses." />
 
+      <RecurringExpenseManager
+        categories={categories}
+        currency={currency}
+        onChanged={() => {
+          loadTransactions(0);
+          refresh();
+        }}
+      />
+
       <Card className="mb-4 bg-slate-50/70">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_180px_180px_150px_180px]">
           <Field label="Search">
@@ -240,7 +263,7 @@ export function Transactions() {
       </Card>
 
       <Card>
-        {listError ? <ErrorMessage message={`We could not load transactions. ${listError}`} /> : null}
+        {listError ? <ErrorMessage message={listError} /> : null}
         {listLoading && transactions.length === 0 ? (
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-16" />)}
@@ -384,7 +407,10 @@ function MobileTransactionCard({
           <p className="truncate font-sora font-semibold text-ink">{transaction.merchant ?? transaction.category}</p>
           <p className="mt-1 text-sm text-slate-500">{transaction.occurred_on} · <span className="font-medium text-indigo-600">{transaction.category}</span></p>
           <p className="mt-1 text-sm text-slate-500">{transaction.payment_method ?? '-'} · <span className="capitalize">{transaction.type}</span></p>
-          {transaction.trip_id ? <p className="mt-2 inline-flex rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700">Travel expense</p> : null}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {transaction.recurring_expense_id ? <span className="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">Recurring expense</span> : null}
+            {transaction.trip_id ? <span className="inline-flex rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700">Travel expense</span> : null}
+          </div>
         </div>
         <p className={`shrink-0 font-sora font-semibold ${transaction.type === 'income' ? 'text-emerald-600' : 'text-ink'}`}>{formatCurrency(transaction.amount, currency)}</p>
       </div>
