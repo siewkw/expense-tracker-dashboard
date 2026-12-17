@@ -1,4 +1,4 @@
-import { Banknote, Bot, CreditCard, FileInput, FileText, Gauge, LogOut, Menu, PiggyBank, Plane, Plus, Settings, TrendingUp, X } from 'lucide-react';
+import { LogOut, Menu, Plus, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../providers/AuthProvider';
 import { clsx } from 'clsx';
@@ -7,34 +7,15 @@ import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { BrandLogo } from './BrandLogo';
 import { WhatsNewModal } from './WhatsNewModal';
 import { useLanguage } from '../providers/LanguageProvider';
-
-const links = [
-  { to: '/', label: 'Dashboard', icon: Gauge },
-  { to: '/add-expense', label: 'Add', icon: Plus },
-  { to: '/income', label: 'Income', icon: Banknote },
-  { to: '/transactions', label: 'Transactions', icon: CreditCard },
-  { to: '/trips', label: 'Trips', icon: Plane },
-  { to: '/import-export', label: 'Import', icon: FileInput },
-  { to: '/budgets', label: 'Budgets', icon: PiggyBank },
-  { to: '/automations', label: 'Automations', icon: Bot },
-  { to: '/reports', label: 'Reports', icon: FileText },
-  { to: '/investments', label: 'Investments', icon: TrendingUp },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
-
-const mobileLinks = [
-  { to: '/', label: 'Dashboard', icon: Gauge },
-  { to: '/transactions', label: 'Expenses', icon: CreditCard },
-  { to: '/budgets', label: 'Budget', icon: PiggyBank },
-  { to: '/reports', label: 'Reports', icon: FileText },
-  { to: '/settings', label: 'Settings', icon: Settings },
-];
+import { appNavigationItems } from '../lib/navigation';
+import { useMobileShortcuts } from '../hooks/useMobileShortcuts';
 
 export function AppLayout() {
   const { user, signOut } = useAuth();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useLanguage();
+  const { shortcuts: mobileShortcuts } = useMobileShortcuts(user?.id);
 
   return (
     <div className="min-h-screen bg-white">
@@ -47,7 +28,7 @@ export function AppLayout() {
           </div>
         </div>
         <nav className="space-y-1">
-          {links.map(({ to, label, icon: Icon }) => (
+          {appNavigationItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -111,7 +92,7 @@ export function AppLayout() {
                 </button>
               </div>
               <nav className="space-y-1">
-                {links.map(({ to, label, icon: Icon }) => (
+                {appNavigationItems.map(({ to, label, icon: Icon }) => (
                   <NavLink
                     key={to}
                     to={to}
@@ -139,22 +120,26 @@ export function AppLayout() {
           </div>
         ) : null}
 
-        <main className="page-enter mx-auto max-w-7xl px-4 py-6 pb-32 sm:px-7 sm:py-8 lg:px-10 lg:pb-10">
+        <main className="page-enter mx-auto w-full min-w-0 max-w-7xl px-4 py-6 pb-32 sm:px-7 sm:py-8 lg:px-10 lg:pb-10">
           <Outlet />
         </main>
 
         {location.pathname !== '/add-expense' ? (
           <NavLink
             to="/add-expense"
-            className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white shadow-[0_16px_35px_rgba(99,102,241,0.35)] transition hover:-translate-y-0.5 active:scale-95 lg:hidden"
+            className="quick-add-button fixed z-30 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white shadow-[0_16px_35px_rgba(99,102,241,0.35)] transition hover:-translate-y-0.5 active:scale-95 lg:hidden"
             aria-label={t('Quick add expense')}
           >
             <Plus size={25} />
           </NavLink>
         ) : null}
 
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-100 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(15,23,42,0.07)] backdrop-blur-xl lg:hidden">
-          {mobileLinks.map(({ to, label, icon: Icon }) => (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-100 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(15,23,42,0.07)] backdrop-blur-xl lg:hidden"
+          style={{ gridTemplateColumns: `repeat(${mobileShortcuts.length}, minmax(0, 1fr))` }}
+          aria-label={t('Customized Shortcuts')}
+        >
+          {mobileShortcuts.map(({ to, label, shortLabel, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -167,7 +152,7 @@ export function AppLayout() {
               }
             >
               <Icon size={21} />
-              <span>{t(label)}</span>
+              <span className="max-w-full truncate">{t(shortLabel ?? label)}</span>
             </NavLink>
           ))}
         </nav>

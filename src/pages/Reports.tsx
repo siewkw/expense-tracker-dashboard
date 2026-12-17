@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useLocalMonthRange } from '../hooks/useLocalMonthRange';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, ErrorMessage, Field, Input, PageHeader, Skeleton, StatCard } from '../components/ui';
-import { currentMonthDate, formatCurrency, formatPercent } from '../lib/format';
+import { formatCurrency, formatPercent } from '../lib/format';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { TravelReportingToggle } from '../components/TravelReportingToggle';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
 
 export function Reports() {
-  const [startDate, setStartDate] = useState(currentMonthDate());
-  const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
+  const { startDate, endDate, setStartDate, setEndDate } = useLocalMonthRange();
   const { includeTravelExpenses, setIncludeTravelExpenses } = useTravelReportingPreference();
   const { categorySummary, summary, profile, loading, error } = useFinanceData({
     startDate,

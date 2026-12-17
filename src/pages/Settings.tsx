@@ -1,11 +1,17 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Archive, ArrowRight, Eye, EyeOff, Pencil, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, Pencil, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Field, Input, PageHeader, Select } from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useLanguage } from '../providers/LanguageProvider';
+import { useMobileShortcuts } from '../hooks/useMobileShortcuts';
+import {
+  appNavigationItems,
+  DEFAULT_MOBILE_SHORTCUT_PATHS,
+  MAX_MOBILE_SHORTCUTS,
+} from '../lib/navigation';
 
 export function Settings() {
   const { user } = useAuth();
@@ -25,11 +31,21 @@ export function Settings() {
   const [editingRuleCategory, setEditingRuleCategory] = useState('');
   const [message, setMessage] = useState('');
   const { language, setLanguage, t } = useLanguage();
+  const {
+    shortcutPaths: savedShortcutPaths,
+    saveShortcutPaths,
+  } = useMobileShortcuts(user?.id);
+  const [shortcutDraft, setShortcutDraft] = useState(savedShortcutPaths);
+  const [shortcutFeedback, setShortcutFeedback] = useState('');
 
   useEffect(() => {
     setFullName(profile?.full_name ?? '');
     setCurrency(profile?.currency ?? 'MYR');
   }, [profile]);
+
+  useEffect(() => {
+    setShortcutDraft(savedShortcutPaths);
+  }, [savedShortcutPaths]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -86,10 +102,15 @@ export function Settings() {
     }
   }
 
-  async function setCategoryArchived(categoryId: string, isArchived: boolean) {
-    const { error } = await supabase.from('categories').update({ is_archived: isArchived }).eq('id', categoryId);
-    setMessage(error ? error.message : t(isArchived ? 'Category archived.' : 'Category restored.'));
-    if (!error) refresh();
+  async function deleteCategory(categoryId: string, categoryName: string) {
+    if (!window.confirm(`Delete the category "${categoryName}"? Existing transactions and budgets will remain.`)) return;
+
+    const { error } = await supabase.from('categories').delete().eq('id', categoryId);
+    setMessage(error ? error.message : t('Category deleted.'));
+    if (!error) {
+      if (editingCategoryId === categoryId) setEditingCategoryId(null);
+      refresh();
+    }
   }
 
   async function setCategoryDashboardExclusion(categoryId: string, excludeFromDashboard: boolean) {
@@ -102,9 +123,7 @@ export function Settings() {
   }
 
   const activeCategories = categories.filter((category) => !category.is_archived);
-  const archivedCategories = categories.filter((category) => category.is_archived);
   const learnedRules = merchantRules.filter((rule) => rule.user_id === user?.id);
-  const defaultRules = merchantRules.filter((rule) => rule.user_id === null);
 
   async function addMerchantRule(event: FormEvent) {
     event.preventDefault();
@@ -149,6 +168,30 @@ export function Settings() {
     if (!error) refresh();
   }
 
+  function toggleShortcut(path: string) {
+    setShortcutFeedback('');
+    if (shortcutDraft.includes(path)) {
+      if (shortcutDraft.length === 1) {
+        setShortcutFeedback(t('Keep at least one shortcut in the bottom bar.'));
+        return;
+      }
+      setShortcutDraft(shortcutDraft.filter((item) => item !== path));
+      return;
+    }
+
+    if (shortcutDraft.length >= MAX_MOBILE_SHORTCUTS) {
+      setShortcutFeedback(t('You can choose up to 5 shortcuts.'));
+      return;
+    }
+
+    setShortcutDraft([...shortcutDraft, path]);
+  }
+
+  function saveShortcuts() {
+    saveShortcutPaths(shortcutDraft);
+    setShortcutFeedback(t('Customized shortcuts saved.'));
+  }
+
   return (
     <>
       <PageHeader title="Settings" description="Manage profile preferences and user-owned categories." />
@@ -178,6 +221,101 @@ export function Settings() {
                 <option value="zh-CN">简体中文</option>
               </Select>
             </Field>
+          </Card>
+          <Card>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-sora text-lg font-semibold text-ink">{t('Customized Shortcuts')}</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-500">
+                  {t('Choose up to 5 side-panel tabs for your mobile bottom bar.')}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                {shortcutDraft.length}/{MAX_MOBILE_SHORTCUTS}
+              </span>
+            </div>
+
+            <div
+              className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2"
+              role="group"
+              aria-label={t('Available shortcuts')}
+            >
+              {appNavigationItems.map(({ to, label, icon: Icon }) => {
+                const selectedIndex = shortcutDraft.indexOf(to);
+                const isSelected = selectedIndex >= 0;
+                const isDisabled = !isSelected && shortcutDraft.length >= MAX_MOBILE_SHORTCUTS;
+                return (
+                  <button
+                    key={to}
+                    type="button"
+                    onClick={() => toggleShortcut(to)}
+                    disabled={isDisabled}
+                    aria-pressed={isSelected}
+                    className={`flex min-h-14 items-center gap-3 rounded-2xl border px-3.5 text-left text-sm font-semibold transition ${
+                      isSelected
+                        ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-200 hover:bg-white'
+                    } disabled:cursor-not-allowed disabled:opacity-45`}
+                  >
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${isSelected ? 'bg-white text-indigo-600 shadow-sm' : 'bg-white text-slate-500'}`}>
+                      <Icon size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{t(label)}</span>
+                    <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs ${
+                      isSelected ? 'bg-indigo-600 text-white' : 'border border-slate-300 text-transparent'
+                    }`}>
+                      {isSelected ? selectedIndex + 1 : <Check size={13} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">{t('Bottom bar preview')}</p>
+              <div
+                className="grid overflow-hidden rounded-xl border border-slate-200 bg-white"
+                style={{ gridTemplateColumns: `repeat(${shortcutDraft.length}, minmax(0, 1fr))` }}
+              >
+                {shortcutDraft.map((path) => {
+                  const item = appNavigationItems.find((navigationItem) => navigationItem.to === path);
+                  if (!item) return null;
+                  const Icon = item.icon;
+                  return (
+                    <span key={path} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium text-slate-500">
+                      <Icon size={18} />
+                      <span className="max-w-full truncate">{t(item.shortLabel ?? item.label)}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
+            {shortcutFeedback ? (
+              <p className="mt-3 text-sm font-medium text-indigo-700" role="status">{shortcutFeedback}</p>
+            ) : null}
+
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                className="flex-1"
+                onClick={saveShortcuts}
+                disabled={shortcutDraft.join('|') === savedShortcutPaths.join('|')}
+              >
+                Save shortcuts
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShortcutDraft([...DEFAULT_MOBILE_SHORTCUT_PATHS]);
+                  setShortcutFeedback('');
+                }}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                <RotateCcw size={16} />
+                {t('Restore default')}
+              </button>
+            </div>
           </Card>
           <Card>
             <h2 className="mb-1 font-sora text-lg font-semibold text-ink">{t('Profile')}</h2>
@@ -227,30 +365,15 @@ export function Settings() {
             onNameChange={setEditingName}
             onColorChange={setEditingColor}
             onSave={saveCategory}
-            onArchive={(id) => setCategoryArchived(id, true)}
+            onDelete={deleteCategory}
             onToggleDashboard={(id, excluded) => setCategoryDashboardExclusion(id, !excluded)}
           />
-
-          <div className="mt-8">
-            <CategoryList
-              title={t('Archived categories')}
-              categories={archivedCategories}
-              editingCategoryId={editingCategoryId}
-              editingName={editingName}
-              editingColor={editingColor}
-              onEdit={startEditing}
-              onNameChange={setEditingName}
-              onColorChange={setEditingColor}
-              onSave={saveCategory}
-              onRestore={(id) => setCategoryArchived(id, false)}
-            />
-          </div>
         </Card>
 
         <Card className="xl:col-span-2">
           <div className="mb-5">
             <h2 className="font-sora text-lg font-semibold text-ink">{t('Merchant Rules')}</h2>
-            <p className="mt-1 text-sm text-slate-600">{t('Learned rules override defaults and power future auto-categorization.')}</p>
+            <p className="mt-1 text-sm text-slate-600">{t('Your merchant rules power future auto-categorization.')}</p>
           </div>
 
           <form onSubmit={addMerchantRule} className="mb-6 grid gap-4 sm:grid-cols-[1fr_180px_auto]">
@@ -280,19 +403,6 @@ export function Settings() {
             onSave={saveMerchantRule}
             onDelete={deleteMerchantRule}
           />
-
-          <div className="mt-8">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('Default merchant rules')}</h3>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {defaultRules.map((rule) => (
-                <div key={rule.id} className="flex items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm">
-                  <span className="font-medium text-ink">{rule.merchant_pattern}</span>
-                  <span className="text-indigo-400">{' → '}</span>
-                  <span className="text-slate-500">{rule.category}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </Card>
       </div>
     </>
@@ -309,8 +419,7 @@ function CategoryList({
   onNameChange,
   onColorChange,
   onSave,
-  onArchive,
-  onRestore,
+  onDelete,
   onToggleDashboard,
 }: {
   title: string;
@@ -322,8 +431,7 @@ function CategoryList({
   onNameChange: (value: string) => void;
   onColorChange: (value: string) => void;
   onSave: (categoryId: string) => void;
-  onArchive?: (categoryId: string) => void;
-  onRestore?: (categoryId: string) => void;
+  onDelete: (categoryId: string, categoryName: string) => void;
   onToggleDashboard?: (categoryId: string, currentlyExcluded: boolean) => void;
 }) {
   return (
@@ -374,16 +482,9 @@ function CategoryList({
                     <Pencil size={15} />
                   </Button>
                 )}
-                {onArchive ? (
-                  <Button type="button" className="bg-amber-600 px-3 hover:bg-amber-700" onClick={() => onArchive(category.id)} aria-label="Archive category">
-                    <Archive size={15} />
-                  </Button>
-                ) : null}
-                {onRestore ? (
-                  <Button type="button" className="bg-brand-600 px-3 hover:bg-brand-700" onClick={() => onRestore(category.id)} aria-label="Restore category">
-                    <RotateCcw size={15} />
-                  </Button>
-                ) : null}
+                <Button type="button" className="bg-red-600 px-3 hover:bg-red-700" onClick={() => onDelete(category.id, category.name)} aria-label={`Delete ${category.name} category`}>
+                  <Trash2 size={15} />
+                </Button>
               </div>
             </div>
           );

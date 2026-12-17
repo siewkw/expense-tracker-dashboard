@@ -5,7 +5,7 @@ export type Language = 'en' | 'zh-CN';
 const translations: Record<string, string> = {
   Dashboard: '仪表板', Add: '记账', Income: '收入', Transactions: '交易', Expenses: '支出',
   Import: '导入', Budgets: '预算', Budget: '预算', Automations: '自动化', Reports: '报表',
-  Investments: '投资', Settings: '设置', Logout: '退出登录',
+  Investments: '投资', Trips: '旅行', Settings: '设置', Logout: '退出登录',
   'Add expense': '添加支出', 'Import & Export': '导入与导出', 'What’s New': '最新动态',
   Profile: '个人资料', Password: '密码', Language: '语言', English: 'English', '简体中文': '简体中文',
   Email: '电子邮件', 'Full name': '姓名', Currency: '货币', 'New password': '新密码',
@@ -26,6 +26,23 @@ const translations: Record<string, string> = {
   'Add rule': '添加规则', 'Learned merchant rules': '已学习的商家规则', 'Default merchant rules': '默认商家规则',
   'Active categories appear throughout SaveLah. Use the eye button to include or exclude a category from dashboard spending only.': '使用中的类别会显示在 SaveLah 各处。使用眼睛按钮决定是否将该类别计入仪表板支出。',
   'Learned rules override defaults and power future auto-categorization.': '已学习的规则会覆盖默认规则，并用于今后的自动分类。',
+  'Customized Shortcuts': '自定义快捷方式',
+  'Choose up to 5 side-panel tabs for your mobile bottom bar.': '最多选择 5 个侧边栏标签，显示在移动端底部导航栏。',
+  'Available shortcuts': '可用快捷方式',
+  'Bottom bar preview': '底部导航栏预览',
+  'Keep at least one shortcut in the bottom bar.': '请在底部导航栏中至少保留一个快捷方式。',
+  'You can choose up to 5 shortcuts.': '最多可选择 5 个快捷方式。',
+  'Customized shortcuts saved.': '自定义快捷方式已保存。',
+  'Save shortcuts': '保存快捷方式',
+  'Restore default': '恢复默认设置',
+  'Your dashboard, your shortcuts': '你的仪表板，由你定义',
+  'Personalize your mobile navigation and enjoy clearer, more reliable dashboard details across every screen size.': '自定义移动端导航，并在各种屏幕尺寸上获得更清晰、更稳定的仪表板体验。',
+  'Added Customized Shortcuts in Settings so you can choose and order up to five side-panel tabs for the mobile bottom bar.': '设置中新增“自定义快捷方式”，可为移动端底部导航栏选择并排列最多五个侧边栏标签。',
+  'Added trip planning, foreign-currency expense conversion, dedicated trip budgets, and journey dashboards.': '新增旅行规划、外币支出换算、专属旅行预算和旅程仪表板。',
+  'Daily dashboards, reports, analytics, and budgets keep travel spending separate by default, with a toggle when you want a combined view.': '日常仪表板、报表、分析和预算默认将旅行支出分开统计，也可通过开关合并查看。',
+  'The spending trend now has a clearer tooltip with readable dates and formatted spending amounts.': '支出趋势图现在提供更清晰的提示框，显示易读日期和格式化支出金额。',
+  'Recent activity now stays tidy on narrow screens, with long transaction details and totals fitting without horizontal overflow.': '最近活动在窄屏上更加整洁，较长的交易详情和金额不会再造成横向溢出。',
+  'The mobile quick-add button now respects device safe areas and remains correctly positioned above the bottom bar.': '移动端快速添加按钮现在会避开设备安全区域，并正确显示在底部导航栏上方。',
 };
 
 Object.assign(translations, {

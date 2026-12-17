@@ -1,14 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
+import { getSupabaseEnvironment } from './environment';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const environment = getSupabaseEnvironment();
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables. Copy .env.example to .env.local.');
+if (!environment.ok) {
+  throw new Error(environment.error);
 }
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient<Database>(environment.url, environment.anonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,

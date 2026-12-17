@@ -9,15 +9,22 @@ import { useFinanceData } from '../hooks/useFinanceData';
 import { useTrips } from '../hooks/useTrips';
 import { TripTransactionFields, type TripTransactionValue } from '../components/TripTransactionFields';
 import { calculateCurrencyConversion } from '../lib/trips';
+import { localDateKey } from '../lib/localDate';
+
+type RecentCategorySelection = {
+  category: string;
+  category_id: string | null;
+};
 
 export function AddExpense() {
   const { user } = useAuth();
-  const { categories, transactions } = useFinanceData({ includeWealth: false });
+  const { categories } = useFinanceData({ includeWealth: false });
   const { trips } = useTrips({ includeTransactions: false });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [recentCategorySelections, setRecentCategorySelections] = useState<RecentCategorySelection[]>([]);
   const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [recurringDay, setRecurringDay] = useState(String(new Date().getDate()));
   const [tripFields, setTripFields] = useState<TripTransactionValue>({
@@ -26,28 +33,58 @@ export function AddExpense() {
     actualHomeAmount: '',
   });
   const [form, setForm] = useState({
-    occurred_on: new Date().toISOString().slice(0, 10),
+    occurred_on: localDateKey(),
     amount: '',
     category: '',
     merchant: '',
     payment_method: 'Credit Card',
     notes: '',
   });
-  const activeCategories = categories.filter((category) => !category.is_archived);
+  const activeCategories = useMemo(() => categories.filter((category) => !category.is_archived), [categories]);
   const selectedTrip = trips.find((trip) => trip.id === tripFields.tripId) ?? null;
-  const recentMerchants = useMemo(() => {
-    const counts = transactions.reduce<Record<string, number>>((acc, transaction) => {
-      const merchant = transaction.merchant?.trim();
-      if (!merchant) return acc;
-      acc[merchant] = (acc[merchant] ?? 0) + 1;
-      return acc;
-    }, {});
+  const recentCategorySuggestions = useMemo(() => {
+    const activeById = new Map(activeCategories.map((category) => [category.id, category]));
+    const activeByName = new Map(activeCategories.map((category) => [category.name.trim().toLowerCase(), category]));
+    const seen = new Set<string>();
+    const suggestions: typeof activeCategories = [];
 
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 8)
-      .map(([merchant]) => merchant);
-  }, [transactions]);
+    for (const selection of recentCategorySelections) {
+      const category = (selection.category_id ? activeById.get(selection.category_id) : undefined)
+        ?? activeByName.get(selection.category.trim().toLowerCase());
+      if (!category || seen.has(category.id)) continue;
+      seen.add(category.id);
+      suggestions.push(category);
+      if (suggestions.length === 4) break;
+    }
+
+    return suggestions;
+  }, [activeCategories, recentCategorySelections]);
+
+  useEffect(() => {
+    if (!user) {
+      setRecentCategorySelections([]);
+      return;
+    }
+
+    const userId = user.id;
+    let cancelled = false;
+    async function loadRecentCategorySelections() {
+      const { data } = await supabase
+        .from('transactions')
+        .select('category,category_id')
+        .eq('user_id', userId)
+        .eq('type', 'expense')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (!cancelled) setRecentCategorySelections((data ?? []) as RecentCategorySelection[]);
+    }
+
+    loadRecentCategorySelections();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!form.category && activeCategories[0]) {
@@ -184,7 +221,6 @@ export function AddExpense() {
             <Field label="Merchant">
               <Input
                 className="py-3 text-base"
-                list="add-expense-recent-merchants"
                 enterKeyHint="next"
                 autoComplete="organization"
                 value={form.merchant}
@@ -199,6 +235,29 @@ export function AddExpense() {
                 {activeCategories.map((category) => <option key={category.id}>{category.name}</option>)}
               </Select>
             </Field>
+            {recentCategorySuggestions.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-2" aria-label="Recent category shortcuts">
+                {recentCategorySuggestions.map((category) => {
+                  const isSelected = form.category === category.name;
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold shadow-sm transition ${
+                        isSelected
+                          ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:text-indigo-700'
+                      }`}
+                      onClick={() => setForm((current) => ({ ...current, category: category.name }))}
+                      aria-pressed={isSelected}
+                    >
+                      <span className="size-2.5 rounded-full" style={{ backgroundColor: category.color }} />
+                      {category.name}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
           <div className="order-4 sm:order-none">
             <Field label="Payment method">
@@ -251,23 +310,6 @@ export function AddExpense() {
               </div>
             ) : null}
           </div> : null}
-          <datalist id="add-expense-recent-merchants">
-            {recentMerchants.map((merchant) => <option key={merchant} value={merchant} />)}
-          </datalist>
-          {recentMerchants.length > 0 ? (
-            <div className="order-2 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:order-none sm:col-span-2 sm:flex-wrap sm:overflow-visible">
-              {recentMerchants.slice(0, 6).map((merchant) => (
-                <button
-                  key={merchant}
-                  type="button"
-                  className="min-h-11 shrink-0 rounded-full border border-indigo-100 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:text-indigo-700"
-                  onClick={() => setForm((current) => ({ ...current, merchant }))}
-                >
-                  {merchant}
-                </button>
-              ))}
-            </div>
-          ) : null}
           {message ? <p className="order-8 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700 sm:order-none sm:col-span-2">{message}</p> : null}
           <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-white/95 p-3 backdrop-blur sm:static sm:order-none sm:col-span-2 sm:border-0 sm:bg-transparent sm:p-0">
             <Button className="min-h-12 w-full text-base sm:w-auto" type="submit" disabled={saving || activeCategories.length === 0}>

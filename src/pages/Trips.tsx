@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, MapPin, Pencil, Plane, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, MapPin, Pencil, Plane, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, Card, ErrorMessage, PageHeader, Skeleton } from '../components/ui';
 import { EmptyState } from '../components/EmptyState';
@@ -86,7 +86,7 @@ export function Trips() {
       <PageHeader
         title="Trips"
         description="Plan a travel budget, assign expenses, and keep every journey separate from daily spending."
-        action={<Button type="button" className="w-full sm:w-auto" onClick={openCreateForm}><Plus size={17} />New trip</Button>}
+        action={<Button type="button" className="w-full sm:w-auto" onClick={openCreateForm}><Plane size={17} />Create a trip</Button>}
       />
       {error ? <ErrorMessage message={`We could not load trips. ${error}`} /> : null}
       {actionError ? <div className="mb-5"><ErrorMessage message={actionError} /></div> : null}
@@ -112,7 +112,6 @@ export function Trips() {
       {!loading && trips.length === 0 ? (
         <Card>
           <EmptyState title="No trips yet" description="Create your first trip to start tracking travel expenses separately." />
-          <div className="mt-5 flex justify-center"><Button type="button" onClick={openCreateForm}><Plane size={17} />Create a trip</Button></div>
         </Card>
       ) : null}
 

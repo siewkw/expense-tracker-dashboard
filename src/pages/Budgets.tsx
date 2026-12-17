@@ -85,7 +85,6 @@ export function Budgets() {
     endDate: monthEndDate(selectedMonth),
     budgetMonth: selectedMonth,
     recentTransactionLimit: 0,
-    includeRecurringExpenseSchedules: true,
   });
 
   const currency = profile?.currency ?? 'MYR';
@@ -275,7 +274,7 @@ export function Budgets() {
         <div className="space-y-4">
           <Card>
             <h2 className="mb-1 font-sora text-lg font-semibold text-ink">Monthly Budget</h2>
-            <p className="mb-5 text-sm text-slate-500">Set one spending limit for this month.</p>
+            <p className="mb-5 text-sm text-slate-500">This spending limit continues each month until you save a new amount.</p>
             <form onSubmit={saveMonthlyBudget} className="space-y-4">
               <Field label="Total budget">
                 <Input type="number" min="0" step="0.01" value={monthlyAmount} onChange={(event) => setMonthlyAmount(event.target.value)} placeholder="0" required />
@@ -289,7 +288,7 @@ export function Budgets() {
 
           <Card>
             <h2 className="mb-1 font-sora text-lg font-semibold text-ink">Category Allocation</h2>
-            <p className="mb-5 text-sm text-slate-500">Split the monthly budget by category.</p>
+            <p className="mb-5 text-sm text-slate-500">These allocations continue each month until you save changes.</p>
             {activeCategories.length === 0 ? (
               <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-600">Add or include an active category in Settings before allocating budget.</p>
             ) : (

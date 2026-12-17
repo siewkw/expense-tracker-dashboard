@@ -13,6 +13,20 @@ export type ChangeLogEntry = {
 
 export const CHANGELOG: ChangeLogEntry[] = [
   {
+    version: '1.8.0',
+    date: '2026-07-30',
+    title: 'Your dashboard, your shortcuts',
+    summary: 'Personalize your mobile navigation and enjoy clearer, more reliable dashboard details across every screen size.',
+    changes: [
+      { type: 'new', text: 'Added Customized Shortcuts in Settings so you can choose and order up to five side-panel tabs for the mobile bottom bar.' },
+      { type: 'new', text: 'Added trip planning, foreign-currency expense conversion, dedicated trip budgets, and journey dashboards.' },
+      { type: 'improved', text: 'Daily dashboards, reports, analytics, and budgets keep travel spending separate by default, with a toggle when you want a combined view.' },
+      { type: 'improved', text: 'The spending trend now has a clearer tooltip with readable dates and formatted spending amounts.' },
+      { type: 'fixed', text: 'Recent activity now stays tidy on narrow screens, with long transaction details and totals fitting without horizontal overflow.' },
+      { type: 'fixed', text: 'The mobile quick-add button now respects device safe areas and remains correctly positioned above the bottom bar.' },
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-07-29',
     title: 'Travel spending, kept separate',

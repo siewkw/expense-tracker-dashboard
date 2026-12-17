@@ -276,6 +276,10 @@ export type Database = {
         Args: { p_as_of?: string };
         Returns: number;
       };
+      review_recurring_expense_gaps: {
+        Args: Record<PropertyKey, never>;
+        Returns: { schedule_id: string; merchant: string; missing_month: string }[];
+      };
       process_recurring_expenses: {
         Args: { p_as_of?: string };
         Returns: number;
