@@ -1,57 +1,5 @@
 export type CsvRow = Record<string, string>;
 
-export function parseCsv(text: string): CsvRow[] {
-  const rows: string[][] = [];
-  let current = '';
-  let row: string[] = [];
-  let inQuotes = false;
-
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    const next = text[index + 1];
-
-    if (char === '"' && inQuotes && next === '"') {
-      current += '"';
-      index += 1;
-      continue;
-    }
-
-    if (char === '"') {
-      inQuotes = !inQuotes;
-      continue;
-    }
-
-    if (char === ',' && !inQuotes) {
-      row.push(current.trim());
-      current = '';
-      continue;
-    }
-
-    if ((char === '\n' || char === '\r') && !inQuotes) {
-      if (char === '\r' && next === '\n') index += 1;
-      row.push(current.trim());
-      if (row.some((cell) => cell.length > 0)) rows.push(row);
-      row = [];
-      current = '';
-      continue;
-    }
-
-    current += char;
-  }
-
-  row.push(current.trim());
-  if (row.some((cell) => cell.length > 0)) rows.push(row);
-  if (rows.length < 2) return [];
-
-  const headers = rows[0].map((header, index) => header || `Column ${index + 1}`);
-  return rows.slice(1).map((cells) =>
-    headers.reduce<CsvRow>((acc, header, index) => {
-      acc[header] = cells[index] ?? '';
-      return acc;
-    }, {}),
-  );
-}
-
 export function toCsv(rows: CsvRow[]) {
   if (rows.length === 0) return '';
   const headers = Object.keys(rows[0]);

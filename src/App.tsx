@@ -7,7 +7,7 @@ import { Budgets } from './pages/Budgets';
 import { ChangeLog } from './pages/ChangeLog';
 import { Dashboard } from './pages/Dashboard';
 import { ForgotPassword } from './pages/ForgotPassword';
-import { ImportExport } from './pages/ImportExport';
+import { ExportTransactions } from './pages/ImportExport';
 import { Investments } from './pages/Investments';
 import { Income } from './pages/Income';
 import { Login } from './pages/Login';
@@ -31,7 +31,7 @@ export default function App() {
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/trips" element={<Trips />} />
           <Route path="/trips/:tripId" element={<TripDashboard />} />
-          <Route path="/import-export" element={<ImportExport />} />
+          <Route path="/import-export" element={<ExportTransactions />} />
           <Route path="/budgets" element={<Budgets />} />
           <Route path="/automations" element={<Automations />} />
           <Route path="/reports" element={<Reports />} />
