@@ -12,9 +12,7 @@ Production-ready React, TypeScript, Vite, Tailwind CSS, Recharts, and Supabase d
 - Users can read, create, update, and delete only their own records
 - Dashboard widgets for income, spending, budget overview, remaining budget, savings rate, net worth, investment value, recent transactions, spending trends, category charts, and budget usage
 - Phase 2 budget system with monthly budgets, category budgets, 80% warning alerts, 100% critical alerts, monthly budget reports, and overspending reports
-- CSV import wizard for bank and credit card statements with column mapping, preview, duplicate detection, and auto categorization
 - CSV and Excel-compatible export for transactions
-- Imported transactions are saved with the current logged-in user's `user_id` and protected by transaction RLS policies
 - Three-layer intelligent categorization: default merchant rules, user-learned rules, and confidence-scored fallback suggestions
 - Pages for dashboard, add expense, transactions, budgets, reports, investments, net worth, and settings
 - Mobile responsive layout with desktop sidebar and mobile horizontal navigation

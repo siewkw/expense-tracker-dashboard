@@ -10,8 +10,6 @@
 - Dashboard and report charts use daily and category summaries instead of raw full-table rows.
 - Shared dashboard data queries select only the fields each view needs.
 - Loading skeletons and friendly error messages were added to high-traffic views.
-- CSV import checks duplicates for only the uploaded statement date span.
-- CSV import inserts transactions in batches of 500.
 - CSV export fetches records in batches of 1,000 only when the user clicks export.
 
 ## Database Optimizations

@@ -12,7 +12,6 @@ auth.uid() = user_id
 
 The frontend also filters by `user_id`, but frontend filters are not trusted as a security control. They are only used for clearer queries and better performance.
 
-CSV imports use the same `public.transactions` table as manually entered expenses. Each imported transaction is inserted with the current authenticated user's `user_id`, and RLS rejects inserts where `auth.uid()` does not match that value.
 
 Merchant categorization rules can be global defaults or user-owned learned rules. Users can read default rules, but they can only create, update, and delete rules where `merchant_rules.user_id = auth.uid()`.
 
