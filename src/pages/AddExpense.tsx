@@ -10,6 +10,7 @@ import { useTrips } from '../hooks/useTrips';
 import { TripTransactionFields, type TripTransactionValue } from '../components/TripTransactionFields';
 import { calculateCurrencyConversion } from '../lib/trips';
 import { localDateKey } from '../lib/localDate';
+import { expenseCategoryPreferenceKey, resolveExpenseCategory } from '../lib/expenseCategory';
 
 type RecentCategorySelection = {
   category: string;
@@ -22,6 +23,16 @@ export function AddExpense() {
   const { trips } = useTrips({ includeTransactions: false });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const userId = user?.id;
+  const categoryPreferenceKey = userId ? expenseCategoryPreferenceKey(userId) : null;
+  const rememberedCategoryId = useMemo(() => {
+    try {
+      return categoryPreferenceKey ? window.localStorage.getItem(categoryPreferenceKey) : null;
+    } catch {
+      return null;
+    }
+  }, [categoryPreferenceKey]);
+  const [categoryChoice, setCategoryChoice] = useState<{ userId: string; categoryId: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [recentCategorySelections, setRecentCategorySelections] = useState<RecentCategorySelection[]>([]);
@@ -35,7 +46,6 @@ export function AddExpense() {
   const [form, setForm] = useState({
     occurred_on: localDateKey(),
     amount: '',
-    category: '',
     merchant: '',
     payment_method: 'Credit Card',
     notes: '',
@@ -61,18 +71,18 @@ export function AddExpense() {
   }, [activeCategories, recentCategorySelections]);
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setRecentCategorySelections([]);
       return;
     }
 
-    const userId = user.id;
+    const accountId = userId;
     let cancelled = false;
     async function loadRecentCategorySelections() {
       const { data } = await supabase
         .from('transactions')
         .select('category,category_id')
-        .eq('user_id', userId)
+        .eq('user_id', accountId)
         .eq('type', 'expense')
         .order('created_at', { ascending: false })
         .limit(100);
@@ -84,13 +94,25 @@ export function AddExpense() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [userId]);
 
-  useEffect(() => {
-    if (!form.category && activeCategories[0]) {
-      setForm((current) => ({ ...current, category: activeCategories[0].name }));
+  const selectedCategory = resolveExpenseCategory(
+    activeCategories,
+    categoryChoice && categoryChoice.userId === userId ? categoryChoice.categoryId : null,
+    rememberedCategoryId,
+    recentCategorySuggestions[0],
+  );
+  const selectedCategoryName = selectedCategory?.name ?? '';
+
+  function selectCategory(categoryId: string) {
+    if (!userId || !categoryPreferenceKey) return;
+    setCategoryChoice({ userId, categoryId });
+    try {
+      window.localStorage.setItem(categoryPreferenceKey, categoryId);
+    } catch {
+      // The current selection still works if this browser blocks storage.
     }
-  }, [activeCategories, form.category]);
+  }
 
   useEffect(() => {
     const requestedTripId = searchParams.get('trip');
@@ -127,13 +149,12 @@ export function AddExpense() {
     const conversion = selectedTrip
       ? calculateCurrencyConversion(originalAmount, rate, actualHomeAmount)
       : null;
-    const selectedCategory = activeCategories.find((category) => category.name === form.category);
     const { error } = await supabase.from('transactions').insert({
       user_id: user.id,
       occurred_on: form.occurred_on,
       amount: conversion?.homeAmount ?? originalAmount,
       type: 'expense',
-      category: form.category,
+      category: selectedCategoryName,
       category_id: selectedCategory?.id ?? null,
       merchant: form.merchant || null,
       payment_method: form.payment_method,
@@ -159,9 +180,9 @@ export function AddExpense() {
       const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
       const { error: scheduleError } = await supabase.from('recurring_expenses').insert({
         user_id: user.id,
-        merchant: form.merchant.trim() || form.category,
+        merchant: form.merchant.trim() || selectedCategoryName,
         amount: Number(form.amount),
-        category: form.category,
+        category: selectedCategoryName,
         category_id: selectedCategory?.id ?? null,
         day_of_month: Number(recurringDay),
         start_month: nextMonth,
@@ -231,14 +252,14 @@ export function AddExpense() {
           </div>
           <div className="order-3 sm:order-none">
             <Field label="Category">
-              <Select className="py-3 text-base" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
-                {activeCategories.map((category) => <option key={category.id}>{category.name}</option>)}
+              <Select className="py-3 text-base" value={selectedCategory?.id ?? ''} onChange={(event) => selectCategory(event.target.value)}>
+                {activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </Select>
             </Field>
             {recentCategorySuggestions.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-2" aria-label="Recent category shortcuts">
                 {recentCategorySuggestions.map((category) => {
-                  const isSelected = form.category === category.name;
+                  const isSelected = selectedCategory?.id === category.id;
                   return (
                     <button
                       key={category.id}
@@ -248,7 +269,7 @@ export function AddExpense() {
                           ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
                           : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:text-indigo-700'
                       }`}
-                      onClick={() => setForm((current) => ({ ...current, category: category.name }))}
+                      onClick={() => selectCategory(category.id)}
                       aria-pressed={isSelected}
                     >
                       <span className="size-2.5 rounded-full" style={{ backgroundColor: category.color }} />
