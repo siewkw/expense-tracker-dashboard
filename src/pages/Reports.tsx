@@ -1,15 +1,15 @@
 import { useLocalMonthRange } from '../hooks/useLocalMonthRange';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, ErrorMessage, Field, Input, PageHeader, Skeleton, StatCard } from '../components/ui';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Card, ErrorMessage, PageHeader, Skeleton, StatCard } from '../components/ui';
 import { formatCurrency, formatPercent } from '../lib/format';
 import { useFinanceData } from '../hooks/useFinanceData';
-import { TravelReportingToggle } from '../components/TravelReportingToggle';
+import { PeriodPicker } from '../components/PeriodPicker';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
 
 export function Reports() {
   const { startDate, endDate, setStartDate, setEndDate } = useLocalMonthRange();
   const { includeTravelExpenses, setIncludeTravelExpenses } = useTravelReportingPreference();
-  const { categorySummary, summary, profile, loading, error } = useFinanceData({
+  const { dailySummary, categorySummary, summary, profile, loading, error } = useFinanceData({
     startDate,
     endDate,
     recentTransactionLimit: 0,
@@ -25,15 +25,16 @@ export function Reports() {
     <>
       <PageHeader
         title="Reports"
-        description="Analyze category concentration, cash flow, savings performance, and budget health for a selected period."
+        eyebrow="Selected period"
         action={
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From"><Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></Field>
-              <Field label="To"><Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></Field>
-            </div>
-            <TravelReportingToggle checked={includeTravelExpenses} onChange={setIncludeTravelExpenses} />
-          </div>
+          <PeriodPicker
+            startDate={startDate}
+            endDate={endDate}
+            setStartDate={setStartDate}
+            setEndDate={setEndDate}
+            includeTravelExpenses={includeTravelExpenses}
+            setIncludeTravelExpenses={setIncludeTravelExpenses}
+          />
         }
       />
       {error ? <ErrorMessage message={`We could not load reports. ${error}`} /> : null}
@@ -42,6 +43,47 @@ export function Reports() {
           {Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-28" />)}
         </div>
       ) : null}
+
+      <div className={loading ? 'hidden' : 'mb-5 grid items-start gap-5 lg:grid-cols-2'}>
+        <section className="balance-panel">
+          <p className="eyebrow">{includeTravelExpenses ? 'Spending including travel' : 'Spending'}</p>
+          <p className="balance-amount">{formatCurrency(summary.spending, currency)}</p>
+          {dailySummary.length > 0 && (
+            <div className="mt-4 h-40">
+              <ResponsiveContainer>
+                <AreaChart data={dailySummary} margin={{ left: 12, right: 12, top: 8 }}>
+                  <defs>
+                    <linearGradient id="daily-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#6cddc9" stopOpacity={0.4} />
+                      <stop offset="100%" stopColor="#6cddc9" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="day" tickFormatter={(day: string) => day.slice(5)} minTickGap={32} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis hide />
+                  <Tooltip formatter={(value) => [formatCurrency(Number(value), currency), 'Spending']} />
+                  <Area dataKey="spending" type="monotone" stroke="#6cddc9" strokeWidth={3} fill="url(#daily-fill)" dot={dailySummary.length === 1} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </section>
+        <div>
+          <h2 className="mb-2 text-lg font-semibold">Spending mix</h2>
+          <Card className="space-y-4">
+            {byCategory.map((item) => (
+              <div key={item.category}>
+                <div className="mb-2 flex justify-between gap-3 text-sm">
+                  <span className="font-semibold">{item.category}</span>
+                  <span className="text-slate-500">{formatCurrency(item.amount, currency)}</span>
+                </div>
+                <progress className="mix-bar" aria-label={item.category} value={item.amount} max={summary.spending || 1} />
+              </div>
+            ))}
+            {!byCategory.length && <p className="text-sm text-slate-500">No spending categories for this period.</p>}
+          </Card>
+        </div>
+      </div>
 
       <div className={loading ? 'hidden' : '-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 xl:grid-cols-4'}>
         <div className="w-[72vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none"><StatCard label="Cash flow" value={formatCurrency(summary.income - summary.spending, currency)} /></div>
@@ -98,7 +140,7 @@ export function Reports() {
                 <XAxis dataKey="category" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
-                <Bar dataKey="amount" fill="#6366F1" radius={[10, 10, 0, 0]} />
+                <Bar dataKey="amount" fill="#6cddc9" radius={[10, 10, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

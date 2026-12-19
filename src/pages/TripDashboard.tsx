@@ -73,8 +73,8 @@ export function TripDashboard() {
         <ChartCard title="Budget versus actual" description="How much of the dedicated trip budget remains.">
           <PieChart>
             <Pie data={budgetData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="78%" paddingAngle={3}>
-              <Cell fill="#8b5cf6" />
-              <Cell fill="#e2e8f0" />
+              <Cell fill="#6cddc9" />
+              <Cell fill="#40535e" />
             </Pie>
             <Tooltip formatter={(value) => formatCurrency(Number(value), trip.home_currency)} />
             <Legend />
@@ -105,7 +105,7 @@ export function TripDashboard() {
             <XAxis dataKey="name" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} />
             <Tooltip formatter={(value) => formatCurrency(Number(value), trip.home_currency)} />
-            <Line type="monotone" dataKey="value" name="Spending" stroke="#7c3aed" strokeWidth={3} />
+            <Line type="monotone" dataKey="value" name="Spending" stroke="#6cddc9" strokeWidth={3} />
           </LineChart>
         </ChartCard>
         <ChartCard
@@ -119,7 +119,7 @@ export function TripDashboard() {
             <XAxis dataKey="name" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} />
             <Tooltip formatter={(value) => formatCurrency(Number(value), trip.home_currency)} />
-            <Bar dataKey="value" name="Spending" fill="#6366f1" radius={[10, 10, 0, 0]} />
+            <Bar dataKey="value" name="Spending" fill="#6cddc9" radius={[10, 10, 0, 0]} />
           </BarChart>
         </ChartCard>
       </div>

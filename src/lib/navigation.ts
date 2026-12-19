@@ -1,11 +1,11 @@
 import {
   Banknote,
   Bot,
-  CreditCard,
+  ReceiptText,
   Download,
   FileText,
-  Gauge,
-  PiggyBank,
+  House,
+  ChartPie,
   Plane,
   Plus,
   Settings,
@@ -21,13 +21,13 @@ export type AppNavigationItem = {
 };
 
 export const appNavigationItems: AppNavigationItem[] = [
-  { to: '/', label: 'Dashboard', icon: Gauge },
+  { to: '/', label: 'Dashboard', shortLabel: 'Home', icon: House },
   { to: '/add-expense', label: 'Add', icon: Plus },
   { to: '/income', label: 'Income', icon: Banknote },
-  { to: '/transactions', label: 'Transactions', shortLabel: 'Expenses', icon: CreditCard },
+  { to: '/transactions', label: 'Transactions', shortLabel: 'Activity', icon: ReceiptText },
   { to: '/trips', label: 'Trips', icon: Plane },
   { to: '/import-export', label: 'Export', icon: Download },
-  { to: '/budgets', label: 'Budgets', shortLabel: 'Budget', icon: PiggyBank },
+  { to: '/budgets', label: 'Budgets', icon: ChartPie },
   { to: '/automations', label: 'Automations', icon: Bot },
   { to: '/reports', label: 'Reports', icon: FileText },
   { to: '/investments', label: 'Investments', icon: TrendingUp },
@@ -39,7 +39,6 @@ export const MAX_MOBILE_SHORTCUTS = 5;
 export const DEFAULT_MOBILE_SHORTCUT_PATHS = [
   '/',
   '/transactions',
+  '/add-expense',
   '/budgets',
-  '/reports',
-  '/settings',
 ];

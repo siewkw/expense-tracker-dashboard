@@ -1,11 +1,15 @@
+import { CategoryTile } from '../components/CategoryTile';
+import { Link } from 'react-router-dom';
+import { BudgetRings } from '../components/BudgetRings';
+import { localDateKey } from '../lib/localDate';
 import { useLocalMonthRange } from '../hooks/useLocalMonthRange';
-import { ArrowDownRight, ArrowUpRight, PiggyBank, ReceiptText, WalletCards } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronRight, PiggyBank, ReceiptText, WalletCards } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, ErrorMessage, Field, Input, PageHeader, Skeleton } from '../components/ui';
+import { Card, ErrorMessage, PageHeader, Skeleton } from '../components/ui';
 import { CHART_COLORS } from '../constants/finance';
-import { formatCurrency, formatPercent } from '../lib/format';
+import { currentMonthDate, formatCurrency, formatPercent } from '../lib/format';
 import { useFinanceData } from '../hooks/useFinanceData';
-import { TravelReportingToggle } from '../components/TravelReportingToggle';
+import { PeriodPicker } from '../components/PeriodPicker';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
 
 export function Dashboard() {
@@ -35,19 +39,22 @@ export function Dashboard() {
       ]
     : rankedCategories;
 
+  const thisMonth = startDate === currentMonthDate() && endDate === localDateKey();
+
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description="A private date-bounded view of income, spending, budgets, and investments."
+        title="SaveLah"
+        eyebrow={thisMonth ? 'Monthly overview' : 'Selected period'}
         action={
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From"><Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></Field>
-              <Field label="To"><Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></Field>
-            </div>
-            <TravelReportingToggle checked={includeTravelExpenses} onChange={setIncludeTravelExpenses} />
-          </div>
+          <PeriodPicker
+            startDate={startDate}
+            endDate={endDate}
+            setStartDate={setStartDate}
+            setEndDate={setEndDate}
+            includeTravelExpenses={includeTravelExpenses}
+            setIncludeTravelExpenses={setIncludeTravelExpenses}
+          />
         }
       />
       {error ? <ErrorMessage message={`We could not load your dashboard data. ${error}`} /> : null}
@@ -62,54 +69,57 @@ export function Dashboard() {
         </div>
       ) : null}
 
-      <section className={loading ? 'hidden' : 'relative mb-5 overflow-hidden rounded-[24px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-purple-500 p-6 text-white shadow-lift sm:p-8'}>
-        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/10" />
-        <div className="absolute -bottom-24 right-24 h-56 w-56 rounded-full border border-white/10" />
-        <div className="relative grid gap-7 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
-          <div>
-            <p className="text-sm font-semibold text-indigo-100">{includeTravelExpenses ? 'Spending including travel' : 'Current month spending'}</p>
-            <p className="mt-3 text-4xl font-bold sm:text-5xl">{formatCurrency(summary.spending, currency)}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
-              <span className="rounded-full bg-white/15 px-3 py-1.5 font-medium backdrop-blur">
-                {formatPercent(summary.budgetUsedPercent)} of budget
-              </span>
-              <span className="text-indigo-100">{formatCurrency(summary.remainingBudget, currency)} left to spend</span>
-            </div>
-            <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-white/15">
-              <div
-                className="h-full rounded-full bg-white transition-all duration-500"
-                style={{ width: `${Math.min(summary.budgetUsedPercent * 100, 100)}%` }}
-              />
-            </div>
-          </div>
-          <div className="h-40 rounded-[20px] bg-white/10 p-3 backdrop-blur-sm sm:h-48">
-            <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-100">Monthly trend</p>
+      <div className={loading ? 'hidden' : 'home-grid mb-5'}>
+        <section className="balance-panel">
+          <p className="eyebrow">{includeTravelExpenses ? 'Spending including travel' : thisMonth ? 'Spent this month' : 'Spending'}</p>
+          <p className="balance-amount">{formatCurrency(summary.spending, currency)}</p>
+          <BudgetRings summary={summary} />
+          {summary.budget > 0 && (
+            <p className="mt-2 text-sm text-slate-600">{formatCurrency(summary.remainingBudget, currency)} left to spend</p>
+          )}
+        </section>
+        <section className="trend-panel min-w-0">
+          <p className="eyebrow mb-2">Monthly trend</p>
+          <div className="h-44">
             <ResponsiveContainer>
               <LineChart data={trend} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                <XAxis dataKey="date" tick={{ fill: '#e0e7ff', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#e0e7ff', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="date" tick={{ fill: '#b8cbd3', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: '#b8cbd3', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={(value) => [formatCurrency(Number(value), currency), 'Spending']}
                   labelFormatter={(label) => `Date ${label}`}
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid rgba(199, 210, 254, 0.9)',
-                    borderRadius: '12px',
-                    boxShadow: '0 12px 30px rgba(30, 41, 59, 0.18)',
-                    color: '#0f172a',
-                    fontSize: '12px',
-                    padding: '10px 12px',
-                  }}
-                  labelStyle={{ color: '#475569', fontWeight: 600, marginBottom: '4px' }}
-                  itemStyle={{ color: '#0f172a', fontWeight: 700, padding: 0 }}
                   wrapperStyle={{ outline: 'none', zIndex: 10 }}
                 />
-                <Line type="monotone" dataKey="spending" stroke="#ffffff" strokeWidth={3} dot={false} />
+                <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-        </div>
-      </section>
+        </section>
+        <section className="recent-activity-card">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Recent activity</h2>
+            <Link className="flex min-h-11 items-center text-sm font-semibold text-brand-600" to="/transactions">
+              View all <ChevronRight size={16} />
+            </Link>
+          </div>
+          <div className="ledger">
+            {transactions.length === 0 && <p className="py-5 text-sm text-slate-500">No transactions yet</p>}
+            {transactions.map((transaction) => (
+              <article key={transaction.id} className="flex items-center gap-3 py-4">
+                <CategoryTile category={transaction.category} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{transaction.merchant ?? transaction.category}</p>
+                  <p className="recent-activity-details text-xs text-slate-500">
+                    {transaction.category}
+                    <span className="block sm:inline"><span className="hidden sm:inline"> · </span>{transaction.occurred_on} · {transaction.payment_method ?? '-'}</span>
+                  </p>
+                </div>
+                <p className="max-w-[46%] text-right text-sm font-bold tabular-nums">{formatCurrency(transaction.amount, currency)}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
 
       <div className={loading ? 'hidden' : '-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 xl:grid-cols-4'}>
         <KpiCard icon={ArrowUpRight} label="Income" value={formatCurrency(summary.income, currency)} tone="success" />
@@ -134,8 +144,8 @@ export function Dashboard() {
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
                 <Legend />
-                <Bar dataKey="spent" stackId="budget" fill={summary.budgetAlert === 'critical' ? '#ef4444' : summary.budgetAlert === 'warning' ? '#f59e0b' : '#6366f1'} radius={[10, 10, 0, 0]} />
-                <Bar dataKey="remaining" stackId="budget" fill="#e2e8f0" radius={[10, 10, 0, 0]} />
+                <Bar dataKey="spent" stackId="budget" fill={summary.budgetAlert === 'critical' ? '#ff9393' : summary.budgetAlert === 'warning' ? '#ffbc77' : '#6cddc9'} radius={[10, 10, 0, 0]} />
+                <Bar dataKey="remaining" stackId="budget" fill="#7598a3" radius={[10, 10, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -175,8 +185,8 @@ export function Dashboard() {
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
                 <Legend />
-                <Line type="monotone" dataKey="spending" stroke="#a855f7" strokeWidth={3} dot={false} />
-                <Line type="monotone" dataKey="income" stroke="#6366f1" strokeWidth={3} dot={false} />
+                <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={false} />
+                <Line type="monotone" dataKey="income" stroke="#ffbc77" strokeWidth={3} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -216,26 +226,6 @@ export function Dashboard() {
         </Card>
       </div>
 
-      <Card className={loading ? 'hidden' : 'recent-activity-card mt-6 w-full max-w-full !p-4 sm:!p-6'}>
-        <SectionHeading title="Recent activity" description="Your latest money moments." />
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-          {transactions.map((transaction) => (
-            <article
-              key={transaction.id}
-              className="grid w-full max-w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border border-slate-200/70 bg-slate-50/70 px-3 py-3 transition hover:border-indigo-100 hover:bg-indigo-50/60 sm:gap-3 sm:px-4 sm:py-3.5"
-            >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200/60 sm:h-10 sm:w-10">
-                <ReceiptText size={17} />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold leading-5 text-ink">{transaction.merchant ?? transaction.category}</p>
-                <p className="recent-activity-details mt-0.5 text-xs leading-4 text-slate-500">{transaction.category} · {transaction.occurred_on} · {transaction.payment_method ?? '-'}</p>
-              </div>
-              <p className="shrink-0 whitespace-nowrap text-right text-[13px] font-bold tabular-nums text-ink sm:text-sm">{formatCurrency(transaction.amount, currency)}</p>
-            </article>
-          ))}
-        </div>
-      </Card>
     </>
   );
 }
