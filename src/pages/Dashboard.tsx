@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CategoryTile } from '../components/CategoryTile';
 import { Link } from 'react-router-dom';
 import { BudgetRings } from '../components/BudgetRings';
@@ -13,6 +14,7 @@ import { PeriodPicker } from '../components/PeriodPicker';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
 
 export function Dashboard() {
+  const [showMoreBudgets, setShowMoreBudgets] = useState(false);
   const { startDate, endDate, setStartDate, setEndDate } = useLocalMonthRange();
   const { includeTravelExpenses, setIncludeTravelExpenses } = useTravelReportingPreference();
   const { transactions, dailySummary, categorySummary, summary, profile, categories, loading, error } = useFinanceData({
@@ -38,6 +40,10 @@ export function Dashboard() {
         },
       ]
     : rankedCategories;
+
+  const budgetsBySpending = [...summary.categoryBudgets].sort(
+    (a, b) => b.spent - a.spent || a.category.localeCompare(b.category, 'en-MY'),
+  );
 
   const thisMonth = startDate === currentMonthDate() && endDate === localDateKey();
 
@@ -152,8 +158,8 @@ export function Dashboard() {
         </Card>
         <Card>
           <SectionHeading title="Category budgets" description="Your most important spending limits at a glance." />
-          <div className="space-y-5">
-            {summary.categoryBudgets.slice(0, 8).map((budget) => (
+          <div id="home-category-budgets" className="space-y-5">
+            {budgetsBySpending.slice(0, showMoreBudgets ? 8 : 4).map((budget) => (
               <div key={budget.id}>
                 <div className="mb-2 flex items-center justify-between gap-4 text-sm">
                   <span className="font-medium text-ink">{budget.category}</span>
@@ -172,6 +178,17 @@ export function Dashboard() {
             ))}
             {summary.categoryBudgets.length === 0 ? <p className="text-sm text-slate-600">No category budgets set for this month.</p> : null}
           </div>
+          {budgetsBySpending.length > 4 && (
+            <button
+              type="button"
+              aria-expanded={showMoreBudgets}
+              aria-controls="home-category-budgets"
+              className="mt-2 min-h-11 w-full rounded-xl text-sm font-semibold text-brand-600 hover:underline"
+              onClick={() => setShowMoreBudgets((expanded) => !expanded)}
+            >
+              {showMoreBudgets ? 'See less' : 'See more'}
+            </button>
+          )}
         </Card>
       </div>
 
