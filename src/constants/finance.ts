@@ -6,4 +6,4 @@ export const PAYMENT_METHODS = [
   'Bank Transfer/QR',
 ] as const;
 
-export const CHART_COLORS = ['#18a46f', '#0ea5e9', '#f97316', '#a855f7', '#eab308', '#ec4899', '#64748b'];
+export const CHART_COLORS = ['#6cddc9', '#ffbc77', '#89b8fa', '#c1a8f8', '#e7d979', '#fa9dae', '#9bb0be'];

@@ -1,3 +1,4 @@
+import { BudgetRings } from '../components/BudgetRings';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Save, ShieldAlert } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -212,11 +213,11 @@ export function Budgets() {
     <>
       <PageHeader
         title="Budgets"
-        description={`Plan and track ${currentMonthLabel}.`}
+        eyebrow={currentMonthLabel}
         action={
           <Field label="Month">
             <Input
-              type="month"
+              type="month" className="!min-h-11 !w-auto !px-3"
               value={selectedMonth.slice(0, 7)}
               onChange={(event) => setSelectedMonth(toMonthStart(event.target.value))}
             />
@@ -236,6 +237,55 @@ export function Budgets() {
           {Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-28" />)}
         </div>
       ) : null}
+
+      <div className={loading ? 'hidden' : 'mb-5 grid items-start gap-5 lg:grid-cols-2'}>
+        <section className="balance-panel">
+          <p className="eyebrow">Budget remaining</p>
+          <p className="balance-amount">{formatCurrency(summary.remainingBudget, currency)}</p>
+          <p className="mt-1 text-sm text-slate-600">Monthly budget · {formatCurrency(summary.budget, currency)}</p>
+          <BudgetRings summary={summary} />
+        </section>
+        <div>
+          <Card className="category-bars">
+            <h2 className="font-sora text-lg font-semibold text-ink">Category budgets</h2>
+            <p className="mb-5 mt-1 text-sm text-slate-500">Allocated, spent, and remaining by category.</p>
+            <div className="space-y-4">
+              {comparisonRows.map((row) => {
+                const categoryAlert = getAlertStyle(row.alert);
+                const CategoryIcon = categoryAlert.icon;
+                const progress = row.allocated > 0 ? Math.min(row.usedPercent * 100, 100) : row.spent > 0 ? 100 : 0;
+
+                return (
+                  <div key={row.category} className="budget-row">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
+                        <span className="truncate font-medium text-ink">{row.category}</span>
+                      </div>
+                      <span className={`inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${categoryAlert.badge}`}>
+                        <CategoryIcon size={13} />
+                        {categoryAlert.label}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-sm">
+                      <Metric label="Allocated" value={`${formatCurrency(row.allocated, currency)} (${formatPercent(row.allocationPercent)})`} />
+                      <Metric label="Spent" value={formatCurrency(row.spent, currency)} />
+                      <Metric label={row.remaining < 0 ? 'Over by' : 'Remaining'} value={formatCurrency(Math.abs(row.remaining), currency)} tone={row.remaining < 0 ? 'text-red-700' : 'text-ink'} />
+                    </div>
+                    <div className="mt-3 h-2.5 rounded-full bg-slate-100">
+                      <div className={`h-2.5 rounded-full transition-[width] duration-700 ${categoryAlert.bar}`} style={{ width: `${progress}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {row.allocated > 0 ? `${formatPercent(row.usedPercent)} used` : 'No allocation'}
+                    </p>
+                  </div>
+                );
+              })}
+              {comparisonRows.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">Set a budget or add expenses to see category progress.</p> : null}
+            </div>
+          </Card>
+        </div>
+      </div>
 
       <div className={loading ? 'hidden' : '-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 xl:grid-cols-4'}>
         <div className="w-[72vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none">
@@ -265,7 +315,7 @@ export function Budgets() {
           </div>
           <p className="text-sm font-medium text-slate-700">{formatCurrency(summary.budgetSpending, currency)} spent</p>
         </div>
-        <div className="mt-4 h-3 rounded-full bg-white shadow-inner">
+        <div className="mt-4 h-3 rounded-full bg-slate-100">
           <div className={`h-3 rounded-full transition-[width] duration-700 ${alert.bar}`} style={{ width: `${Math.min(summary.budgetUsedPercent * 100, 100)}%` }} />
         </div>
       </Card>
@@ -311,6 +361,7 @@ export function Budgets() {
                           type="number"
                           min="0"
                           step="0.01"
+                          aria-label={item.name}
                           value={allocationAmounts[item.name] ?? ''}
                           onChange={(event) => updateAllocation(item.name, event.target.value)}
                           placeholder="0"
@@ -328,7 +379,7 @@ export function Budgets() {
           </Card>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[0.85fr_1.15fr]">
+        <div className="min-w-0">
           <Card>
             <h2 className="font-sora text-lg font-semibold text-ink">Allocation</h2>
             <p className="mb-5 mt-1 text-sm text-slate-500">Where the month is planned to go.</p>
@@ -361,44 +412,6 @@ export function Budgets() {
             )}
           </Card>
 
-          <Card>
-            <h2 className="font-sora text-lg font-semibold text-ink">Budget vs Actual</h2>
-            <p className="mb-5 mt-1 text-sm text-slate-500">Allocated, spent, and remaining by category.</p>
-            <div className="space-y-4">
-              {comparisonRows.map((row) => {
-                const categoryAlert = getAlertStyle(row.alert);
-                const CategoryIcon = categoryAlert.icon;
-                const progress = row.allocated > 0 ? Math.min(row.usedPercent * 100, 100) : row.spent > 0 ? 100 : 0;
-
-                return (
-                  <div key={row.category} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                    <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
-                        <span className="truncate font-medium text-ink">{row.category}</span>
-                      </div>
-                      <span className={`inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${categoryAlert.badge}`}>
-                        <CategoryIcon size={13} />
-                        {categoryAlert.label}
-                      </span>
-                    </div>
-                    <div className="grid gap-2 text-sm sm:grid-cols-3">
-                      <Metric label="Allocated" value={`${formatCurrency(row.allocated, currency)} (${formatPercent(row.allocationPercent)})`} />
-                      <Metric label="Spent" value={formatCurrency(row.spent, currency)} />
-                      <Metric label={row.remaining < 0 ? 'Over by' : 'Remaining'} value={formatCurrency(Math.abs(row.remaining), currency)} tone={row.remaining < 0 ? 'text-red-700' : 'text-ink'} />
-                    </div>
-                    <div className="mt-3 h-2.5 rounded-full bg-white shadow-inner">
-                      <div className={`h-2.5 rounded-full transition-[width] duration-700 ${categoryAlert.bar}`} style={{ width: `${progress}%` }} />
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {row.allocated > 0 ? `${formatPercent(row.usedPercent)} used` : 'No allocation'}
-                    </p>
-                  </div>
-                );
-              })}
-              {comparisonRows.length === 0 ? <p className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">Set a budget or add expenses to see category progress.</p> : null}
-            </div>
-          </Card>
         </div>
       </div>
 
@@ -416,8 +429,8 @@ export function Budgets() {
                   <XAxis dataKey="category" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
-                  <Bar dataKey="allocated" fill="#CBD5E1" radius={[10, 10, 0, 0]} />
-                  <Bar dataKey="spent" fill="#6366F1" radius={[10, 10, 0, 0]} />
+                  <Bar dataKey="allocated" fill="#89a4b2" radius={[10, 10, 0, 0]} />
+                  <Bar dataKey="spent" fill="#6cddc9" radius={[10, 10, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

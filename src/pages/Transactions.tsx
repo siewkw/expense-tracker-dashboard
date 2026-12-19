@@ -1,6 +1,7 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { CategoryTile } from '../components/CategoryTile';
+import { Fragment, FormEvent, useCallback, useEffect, useState } from 'react';
 import { Pencil, Save, Search, Trash2, X } from 'lucide-react';
-import { Button, Card, ErrorMessage, Field, Input, PageHeader, Select, Skeleton, TextArea } from '../components/ui';
+import { Button, ErrorMessage, Field, Input, PageHeader, Select, Skeleton, TextArea } from '../components/ui';
 import { EmptyState } from '../components/EmptyState';
 import { PAYMENT_METHODS } from '../constants/finance';
 import { formatCurrency } from '../lib/format';
@@ -210,59 +211,61 @@ export function Transactions() {
     refresh();
   }
 
+  // Only annotate adjacent rows. Never regroup or reorder the server's results.
+  const dateSorted = sortBy === 'date_desc' || sortBy === 'date_asc';
+
   return (
     <>
-      <PageHeader title="Transactions" description="Search, filter, edit, and delete expenses." />
+      <PageHeader title="Transactions" eyebrow="Activity" />
+      <div className="activity-filters">
+        <Field label="Search">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <Input className="py-3 pl-10 text-base" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Merchant, category, notes" type="search" />
+          </div>
+        </Field>
+        <Field label="Category">
+          <Select className="py-3 text-base" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+            <option value="all">All categories</option>
+            {categories.map((category) => <option key={category.id}>{category.name}</option>)}
+          </Select>
+        </Field>
+        <Field label="Payment">
+          <Select className="py-3 text-base" value={paymentFilter} onChange={(event) => setPaymentFilter(event.target.value)}>
+            <option value="all">All payments</option>
+            {PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}
+          </Select>
+        </Field>
+        <Field label="Type">
+          <Select className="py-3 text-base" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as 'all' | TransactionType)}>
+            <option value="all">All</option>
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </Select>
+        </Field>
+        <Field label="Sort">
+          <Select className="py-3 text-base" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+            <option value="date_desc">Newest first</option>
+            <option value="date_asc">Oldest first</option>
+            <option value="amount_desc">Highest amount</option>
+            <option value="amount_asc">Lowest amount</option>
+            <option value="merchant_asc">Merchant A-Z</option>
+          </Select>
+        </Field>
+      </div>
+      <details className="mt-1">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-brand-600">Recurring expenses</summary>
+        <RecurringExpenseManager
+          categories={categories}
+          currency={currency}
+          onChanged={() => {
+            loadTransactions(0);
+            refresh();
+          }}
+        />
+      </details>
 
-      <RecurringExpenseManager
-        categories={categories}
-        currency={currency}
-        onChanged={() => {
-          loadTransactions(0);
-          refresh();
-        }}
-      />
-
-      <Card className="mb-4 bg-slate-50/70">
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_180px_180px_150px_180px]">
-          <Field label="Search">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-              <Input className="py-3 pl-10 text-base" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Merchant, category, notes" />
-            </div>
-          </Field>
-          <Field label="Category">
-            <Select className="py-3 text-base" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-              <option value="all">All categories</option>
-              {categories.map((category) => <option key={category.id}>{category.name}</option>)}
-            </Select>
-          </Field>
-          <Field label="Payment">
-            <Select className="py-3 text-base" value={paymentFilter} onChange={(event) => setPaymentFilter(event.target.value)}>
-              <option value="all">All payments</option>
-              {PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}
-            </Select>
-          </Field>
-          <Field label="Type">
-            <Select className="py-3 text-base" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as 'all' | TransactionType)}>
-              <option value="all">All</option>
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-            </Select>
-          </Field>
-          <Field label="Sort">
-            <Select className="py-3 text-base" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-              <option value="date_desc">Newest first</option>
-              <option value="date_asc">Oldest first</option>
-              <option value="amount_desc">Highest amount</option>
-              <option value="amount_asc">Lowest amount</option>
-              <option value="merchant_asc">Merchant A-Z</option>
-            </Select>
-          </Field>
-        </div>
-      </Card>
-
-      <Card>
+      <section>
         {listError ? <ErrorMessage message={listError} /> : null}
         {listLoading && transactions.length === 0 ? (
           <div className="space-y-3">
@@ -271,22 +274,31 @@ export function Transactions() {
         ) : null}
         {transactions.length === 0 ? <EmptyState title="No transactions yet" description="Add expenses to populate your dashboard." /> : null}
         {transactions.length > 0 && filteredTransactions.length === 0 ? <EmptyState title="No matching transactions" description="Try a different search, filter, or sort option." /> : null}
-        <div className="grid gap-3 xl:grid-cols-2">
-          {filteredTransactions.map((transaction) => (
-            <MobileTransactionCard
-              key={transaction.id}
-              transaction={transaction}
-              currency={currency}
-              isEditing={editingId === transaction.id}
-              editingForm={editingForm}
-              activeCategories={activeCategories}
-              trips={trips}
-              setEditingForm={setEditingForm}
-              onEdit={() => startEditing(transaction)}
-              onDelete={() => remove(transaction.id)}
-              onCancel={() => setEditingId(null)}
-              onSave={saveEdit}
-            />
+        <div className="activity-list">
+          {filteredTransactions.map((transaction, index) => (
+            <Fragment key={transaction.id}>
+              {dateSorted && filteredTransactions[index - 1]?.occurred_on !== transaction.occurred_on && (
+                <h2 className="text-lg font-semibold">
+                  <time dateTime={transaction.occurred_on}>
+                    {new Date(`${transaction.occurred_on}T00:00:00`).toLocaleDateString('en-MY', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </time>
+                </h2>
+              )}
+              <MobileTransactionCard
+                showDate={!dateSorted}
+                transaction={transaction}
+                currency={currency}
+                isEditing={editingId === transaction.id}
+                editingForm={editingForm}
+                activeCategories={activeCategories}
+                trips={trips}
+                setEditingForm={setEditingForm}
+                onEdit={() => startEditing(transaction)}
+                onDelete={() => remove(transaction.id)}
+                onCancel={() => setEditingId(null)}
+                onSave={saveEdit}
+              />
+            </Fragment>
           ))}
         </div>
         {hasMore ? (
@@ -296,7 +308,7 @@ export function Transactions() {
             </Button>
           </div>
         ) : null}
-      </Card>
+      </section>
     </>
   );
 }
@@ -330,31 +342,31 @@ function EditExpenseForm({
   }
 
   return (
-    <form onSubmit={onSave} className="grid gap-3 md:grid-cols-2 xl:grid-cols-[130px_130px_130px_1fr_170px_170px_auto]">
-      <Input type="date" value={form.occurred_on} onChange={(event) => setForm({ ...form, occurred_on: event.target.value })} required />
-      <Input type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required />
-      <Select value={form.type} onChange={(event) => {
+    <form onSubmit={onSave} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <Input type="date" aria-label="Date" value={form.occurred_on} onChange={(event) => setForm({ ...form, occurred_on: event.target.value })} required />
+      <Input type="number" aria-label="Amount" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required />
+      <Select value={form.type} aria-label="Type" onChange={(event) => {
         const type = event.target.value as TransactionType;
         setForm({ ...form, type, trip: type === 'expense' ? form.trip : { tripId: '', exchangeRate: '', actualHomeAmount: '' } });
       }}>
         <option value="expense">Expense</option>
         <option value="income">Income</option>
       </Select>
-      <Input value={form.merchant} onChange={(event) => setForm({ ...form, merchant: event.target.value })} placeholder="Merchant" />
-      <Select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
+      <Input value={form.merchant} aria-label="Merchant" onChange={(event) => setForm({ ...form, merchant: event.target.value })} placeholder="Merchant" />
+      <Select value={form.category} aria-label="Category" onChange={(event) => setForm({ ...form, category: event.target.value })}>
         {activeCategories.map((category) => <option key={category.id}>{category.name}</option>)}
       </Select>
-      <Select value={form.payment_method} onChange={(event) => setForm({ ...form, payment_method: event.target.value })}>
+      <Select value={form.payment_method} aria-label="Payment method" onChange={(event) => setForm({ ...form, payment_method: event.target.value })}>
         {PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}
       </Select>
       <div className="flex gap-2">
         <Button type="submit" className="px-3" aria-label="Save transaction"><Save size={15} /></Button>
         <Button type="button" className="bg-slate-500 px-3 hover:bg-slate-600" onClick={onCancel} aria-label="Cancel edit"><X size={15} /></Button>
       </div>
-      <div className="md:col-span-2 xl:col-span-7">
-        <TextArea rows={2} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="Notes" />
+      <div className="md:col-span-2 xl:col-span-3">
+        <TextArea rows={2} aria-label="Notes" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="Notes" />
       </div>
-      <div className="contents xl:[&>*]:col-span-7">
+      <div className="contents xl:[&>*]:col-span-3">
         <TripTransactionFields
           trips={trips}
           value={form.trip}
@@ -368,6 +380,7 @@ function EditExpenseForm({
 }
 
 function MobileTransactionCard({
+  showDate,
   transaction,
   currency,
   isEditing,
@@ -380,6 +393,7 @@ function MobileTransactionCard({
   onCancel,
   onSave,
 }: {
+  showDate: boolean;
   transaction: Transaction;
   currency: string;
   isEditing: boolean;
@@ -401,29 +415,30 @@ function MobileTransactionCard({
   }
 
   return (
-    <article className="group rounded-[20px] border border-slate-200/80 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_14px_32px_rgba(79,70,229,0.09)]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-sora font-semibold text-ink">{transaction.merchant ?? transaction.category}</p>
-          <p className="mt-1 text-sm text-slate-500">{transaction.occurred_on} · <span className="font-medium text-indigo-600">{transaction.category}</span></p>
-          <p className="mt-1 text-sm text-slate-500">{transaction.payment_method ?? '-'} · <span className="capitalize">{transaction.type}</span></p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {transaction.recurring_expense_id ? <span className="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">Recurring expense</span> : null}
-            {transaction.trip_id ? <span className="inline-flex rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700">Travel expense</span> : null}
-          </div>
-        </div>
-        <p className={`shrink-0 font-sora font-semibold ${transaction.type === 'income' ? 'text-emerald-600' : 'text-ink'}`}>{formatCurrency(transaction.amount, currency)}</p>
+    <article className="activity-row">
+      <CategoryTile category={transaction.category} />
+      <div className="min-w-0">
+        <p className="font-semibold">{transaction.merchant ?? transaction.category}</p>
+        <p className="mt-1 text-xs text-slate-500">
+          {showDate && <>{transaction.occurred_on} · </>}
+          {transaction.category} · {transaction.payment_method ?? '-'} · <span className="capitalize">{transaction.type}</span>
+        </p>
+        {transaction.recurring_expense_id && <p className="text-xs text-brand-600">Recurring expense</p>}
+        {transaction.trip_id && <p className="text-xs text-purple-700">Travel expense</p>}
+        {transaction.notes && <p className="mt-2 text-sm text-slate-600">{transaction.notes}</p>}
       </div>
-      {transaction.notes ? <p className="mt-3 text-sm text-slate-600">{transaction.notes}</p> : null}
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button type="button" className="min-h-11 bg-slate-700 hover:bg-slate-800" onClick={onEdit}>
-          <Pencil size={16} />
-          Edit
-        </Button>
-        <Button type="button" className="min-h-11 bg-red-600 hover:bg-red-700" onClick={onDelete}>
-          <Trash2 size={16} />
-          Delete
-        </Button>
+      <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-5">
+        <p className={`font-bold tabular-nums ${transaction.type === 'income' ? 'text-emerald-600' : 'text-ink'}`}>
+          {formatCurrency(transaction.amount, currency)}
+        </p>
+        <div className="flex">
+          <button type="button" className="grid size-11 place-items-center rounded-xl text-brand-600 hover:bg-slate-100" onClick={onEdit} aria-label="Edit">
+            <Pencil size={16} />
+          </button>
+          <button type="button" className="grid size-11 place-items-center rounded-xl text-red-600 hover:bg-slate-100" onClick={onDelete} aria-label="Delete">
+            <Trash2 size={16} />
+          </button>
+        </div>
       </div>
     </article>
   );

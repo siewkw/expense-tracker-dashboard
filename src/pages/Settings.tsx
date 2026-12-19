@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { ArrowRight, Check, Eye, EyeOff, Pencil, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Ellipsis, Eye, EyeOff, Pencil, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Field, Input, PageHeader, Select } from '../components/ui';
 import { supabase } from '../lib/supabase';
@@ -275,7 +275,7 @@ export function Settings() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">{t('Bottom bar preview')}</p>
               <div
                 className="grid overflow-hidden rounded-xl border border-slate-200 bg-white"
-                style={{ gridTemplateColumns: `repeat(${shortcutDraft.length}, minmax(0, 1fr))` }}
+                style={{ gridTemplateColumns: `repeat(${shortcutDraft.length + 1}, minmax(0, 1fr))` }}
               >
                 {shortcutDraft.map((path) => {
                   const item = appNavigationItems.find((navigationItem) => navigationItem.to === path);
@@ -288,6 +288,10 @@ export function Settings() {
                     </span>
                   );
                 })}
+                <span className="flex min-h-14 flex-col items-center justify-center gap-1 text-[10px] text-slate-500">
+                  <Ellipsis size={18} />
+                  {t('More')}
+                </span>
               </div>
             </div>
 

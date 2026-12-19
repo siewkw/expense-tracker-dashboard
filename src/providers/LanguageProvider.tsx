@@ -3,6 +3,11 @@ import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useSt
 export type Language = 'en' | 'zh-CN';
 
 const translations: Record<string, string> = {
+  Home: '首页', Activity: '交易记录', More: '更多', Shortcuts: '快捷方式', 'Monthly overview': '本月概览',
+  'Manage your money': '财务管理', 'App preferences': '应用偏好', 'Quick add': '快速记账',
+  'Recent category shortcuts': '最近使用的类别', 'View all': '查看全部', 'Spending mix': '支出构成',
+  'Monthly limit': '每月限额', 'No budget set': '尚未设置预算', 'Date range': '日期范围',
+  'Spent this month': '本月已花费', 'Selected period': '选定期间', 'Recurring expenses': '定期支出',
   Dashboard: '仪表板', Add: '记账', Income: '收入', Transactions: '交易', Expenses: '支出',
   Import: '导入', Budgets: '预算', Budget: '预算', Automations: '自动化', Reports: '报表',
   Investments: '投资', Trips: '旅行', Settings: '设置', Logout: '退出登录',

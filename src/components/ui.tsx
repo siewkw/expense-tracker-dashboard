@@ -1,21 +1,22 @@
 import { clsx } from 'clsx';
 import { useLanguage } from '../providers/LanguageProvider';
 
-export function PageHeader({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
+export function PageHeader({ title, eyebrow, description, action }: { title: string; eyebrow?: string; description?: string; action?: React.ReactNode }) {
   const { t } = useLanguage();
   return (
-    <div className="mb-7 flex flex-col gap-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">{t(title)}</h1>
+        {eyebrow ? <p className="eyebrow">{t(eyebrow)}</p> : null}
+        <h1 className="text-3xl font-bold text-ink sm:text-4xl">{t(title)}</h1>
         {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{t(description)}</p> : null}
       </div>
-      {action ? <div className="w-full sm:w-auto">{action}</div> : null}
+      {action ? <div className="min-w-0 max-w-full">{action}</div> : null}
     </div>
   );
 }
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={clsx('fintech-card rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-soft sm:p-6', className)}>{children}</section>;
+  return <section className={clsx('fintech-card rounded-[22px] bg-white p-4 sm:p-6', className)}>{children}</section>;
 }
 
 export function StatCard({ label, value, detail }: { label: string; value: string; detail?: string }) {
@@ -42,7 +43,7 @@ export function Button({ children, className, ...props }: React.ButtonHTMLAttrib
   return (
     <button
       className={clsx(
-        'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(79,70,229,0.2)] transition duration-200 hover:-translate-y-0.5 hover:bg-brand-700 hover:shadow-[0_14px_30px_rgba(79,70,229,0.25)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl primary-action px-5 py-2.5 text-sm font-semibold transition duration-200 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60',
         className,
       )}
       {...props}

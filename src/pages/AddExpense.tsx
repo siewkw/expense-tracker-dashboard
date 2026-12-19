@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Save } from 'lucide-react';
-import { Button, Card, Field, Input, PageHeader, Select, TextArea } from '../components/ui';
+import { Button, Field, Input, PageHeader, Select, TextArea } from '../components/ui';
 import { PAYMENT_METHODS } from '../constants/finance';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
@@ -19,7 +18,7 @@ type RecentCategorySelection = {
 
 export function AddExpense() {
   const { user } = useAuth();
-  const { categories } = useFinanceData({ includeWealth: false });
+  const { categories, profile } = useFinanceData({ includeWealth: false });
   const { trips } = useTrips({ includeTransactions: false });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -204,27 +203,18 @@ export function AddExpense() {
   }
 
   return (
-    <>
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         title="Add Expense"
-        description="Amount, merchant, category, save."
-        action={<Link to="/income" className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50 px-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100">Add income instead</Link>}
+        eyebrow="Quick add"
+        action={<Link to="/income" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600">Add income instead</Link>}
       />
-      <Card className="mx-auto max-w-3xl">
-        <form onSubmit={submit} className="grid gap-4 pb-20 sm:grid-cols-2 sm:pb-0">
-          <TripTransactionFields
-            trips={trips}
-            value={tripFields}
-            originalAmount={form.amount}
-            onChange={(value) => {
-              setTripFields(value);
-              if (value.tripId) setRepeatMonthly(false);
-            }}
-          />
-          <div className="order-1 sm:order-none">
-            <Field label={selectedTrip ? `Amount in ${selectedTrip.destination_currency}` : 'Amount'}>
+      <form onSubmit={submit} className="expense-form">
+        <div className="balance-panel">
+          <Field label={selectedTrip ? `Amount in ${selectedTrip.destination_currency}` : 'Amount'}>
+            <span className="amount-entry">
+              <span aria-hidden="true">{selectedTrip?.destination_currency ?? (profile?.currency && profile.currency !== 'MYR' ? profile.currency : 'RM')}</span>
               <Input
-                className="py-3 text-lg font-semibold"
                 type="number"
                 min="0.01"
                 step="0.01"
@@ -236,111 +226,112 @@ export function AddExpense() {
                 placeholder="0.00"
                 required
               />
-            </Field>
+            </span>
+          </Field>
+        </div>
+        <div className="ledger field-group">
+          <Field label="Merchant">
+            <Input
+              className="py-3 text-base"
+              enterKeyHint="next"
+              autoComplete="organization"
+              value={form.merchant}
+              onChange={(event) => setForm({ ...form, merchant: event.target.value })}
+              placeholder="Where did you spend?"
+            />
+          </Field>
+
+          <Field label="Category">
+            <Select className="py-3 text-base" value={selectedCategory?.id ?? ''} onChange={(event) => selectCategory(event.target.value)}>
+              {activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </Select>
+          </Field>
+        </div>
+        {recentCategorySuggestions.length > 0 ? (
+          <div>
+            <p className="eyebrow">Recent category shortcuts</p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Recent category shortcuts">
+              {recentCategorySuggestions.map((category) => {
+                const isSelected = selectedCategory?.id === category.id;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm transition ${
+                      isSelected
+                        ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:text-indigo-700'
+                    }`}
+                    onClick={() => selectCategory(category.id)}
+                    aria-pressed={isSelected}
+                  >
+                    <span className="size-2.5 rounded-full" style={{ backgroundColor: category.color }} />
+                    {category.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="order-2 sm:order-none">
-            <Field label="Merchant">
-              <Input
-                className="py-3 text-base"
-                enterKeyHint="next"
-                autoComplete="organization"
-                value={form.merchant}
-                onChange={(event) => setForm({ ...form, merchant: event.target.value })}
-                placeholder="Where did you spend?"
-              />
-            </Field>
+        ) : null}
+        <div className="ledger field-group">
+          <Field label="Payment method">
+            <Select className="py-3 text-base" value={form.payment_method} onChange={(event) => setForm({ ...form, payment_method: event.target.value })}>
+              {PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}
+            </Select>
+          </Field>
+          <Field label="Date">
+            <Input className="py-3 text-base" type="date" value={form.occurred_on} onChange={(event) => setForm({ ...form, occurred_on: event.target.value })} required />
+          </Field>
+          <Field label="Notes">
+            <TextArea className="text-base" rows={1} placeholder="Optional" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+          </Field>
+          <div className="trip-fields">
+            <TripTransactionFields
+              trips={trips}
+              value={tripFields}
+              originalAmount={form.amount}
+              onChange={(value) => {
+                setTripFields(value);
+                if (value.tripId) setRepeatMonthly(false);
+              }}
+            />
           </div>
-          <div className="order-3 sm:order-none">
-            <Field label="Category">
-              <Select className="py-3 text-base" value={selectedCategory?.id ?? ''} onChange={(event) => selectCategory(event.target.value)}>
-                {activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-              </Select>
-            </Field>
-            {recentCategorySuggestions.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-2" aria-label="Recent category shortcuts">
-                {recentCategorySuggestions.map((category) => {
-                  const isSelected = selectedCategory?.id === category.id;
-                  return (
-                    <button
-                      key={category.id}
-                      type="button"
-                      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold shadow-sm transition ${
-                        isSelected
-                          ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:text-indigo-700'
-                      }`}
-                      onClick={() => selectCategory(category.id)}
-                      aria-pressed={isSelected}
-                    >
-                      <span className="size-2.5 rounded-full" style={{ backgroundColor: category.color }} />
-                      {category.name}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
-          <div className="order-4 sm:order-none">
-            <Field label="Payment method">
-              <Select className="py-3 text-base" value={form.payment_method} onChange={(event) => setForm({ ...form, payment_method: event.target.value })}>
-                {PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}
-              </Select>
-            </Field>
-          </div>
-          <div className="order-5 sm:order-none">
-            <Field label="Date">
-              <Input className="py-3 text-base" type="date" value={form.occurred_on} onChange={(event) => setForm({ ...form, occurred_on: event.target.value })} required />
-            </Field>
-          </div>
-          <div className="order-6 sm:order-none sm:col-span-2">
-            <Field label="Notes">
-              <TextArea className="text-base" rows={3} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
-            </Field>
-          </div>
-          {!selectedTrip ? <div className="order-7 rounded-[20px] border border-indigo-100 bg-indigo-50/70 p-4 sm:order-none sm:col-span-2">
-            <label className="flex cursor-pointer items-start justify-between gap-4">
-              <span className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white text-indigo-600 shadow-sm">
-                  <CalendarClock size={19} />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-ink">Repeat this expense monthly</span>
-                  <span className="mt-1 block text-sm text-slate-500">Log this expense now, then add it automatically each month.</span>
-                </span>
-              </span>
+          {!selectedTrip ? (
+            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 text-sm">
+              <span>Repeat this expense monthly</span>
               <input
                 type="checkbox"
-                className="mt-2 h-5 w-5 accent-indigo-600"
+                className="repeat-switch"
                 checked={repeatMonthly}
                 onChange={(event) => setRepeatMonthly(event.target.checked)}
               />
             </label>
-            {repeatMonthly ? (
-              <div className="mt-4 max-w-xs">
-                <Field label="Repeat on day">
-                  <Input
-                    type="number"
-                    min="1"
-                    max="31"
-                    value={recurringDay}
-                    onChange={(event) => setRecurringDay(event.target.value)}
-                    required
-                  />
-                </Field>
-                <p className="mt-2 text-xs text-slate-500">For shorter months, SaveLah uses the final day of the month.</p>
-              </div>
-            ) : null}
-          </div> : null}
-          {message ? <p className="order-8 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700 sm:order-none sm:col-span-2">{message}</p> : null}
-          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-white/95 p-3 backdrop-blur sm:static sm:order-none sm:col-span-2 sm:border-0 sm:bg-transparent sm:p-0">
-            <Button className="min-h-12 w-full text-base sm:w-auto" type="submit" disabled={saving || activeCategories.length === 0}>
-              <Save size={16} />
-              {saving ? 'Saving...' : 'Save expense'}
-            </Button>
-            {activeCategories.length === 0 ? <p className="mt-2 text-sm text-slate-600">Add an active category in Settings before saving expenses.</p> : null}
-          </div>
-        </form>
-      </Card>
-    </>
+          ) : null}
+          {!selectedTrip && repeatMonthly ? (
+            <div className="pb-4 pt-3">
+              <p className="mb-3 text-sm text-slate-500">Log this expense now, then add it automatically each month.</p>
+              <Field label="Repeat on day">
+                <Input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={recurringDay}
+                  onChange={(event) => setRecurringDay(event.target.value)}
+                  required
+                />
+              </Field>
+              <p className="mt-2 text-xs text-slate-500">For shorter months, SaveLah uses the final day of the month.</p>
+            </div>
+          ) : null}
+        </div>
+        {message ? <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{message}</p> : null}
+        <div className="expense-save">
+          <Button className="min-h-12 w-full text-base" type="submit" disabled={saving || activeCategories.length === 0}>
+            {saving ? 'Saving...' : 'Save expense'}
+          </Button>
+          {activeCategories.length === 0 ? <p className="mt-2 text-sm text-slate-600">Add an active category in Settings before saving expenses.</p> : null}
+        </div>
+      </form>
+    </div>
   );
 }
