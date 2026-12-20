@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowRight, Check, Ellipsis, Eye, EyeOff, Pencil, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { HomeRingSettings } from '../components/HomeRingSettings';
 import { Button, Card, Field, Input, PageHeader, Select } from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
@@ -15,7 +16,7 @@ import {
 
 export function Settings() {
   const { user } = useAuth();
-  const { categories, merchantRules, profile, refresh } = useFinanceData({ includeWealth: false });
+  const { categories, merchantRules, profile, refresh, summary, loading } = useFinanceData({ includeWealth: false });
   const [fullName, setFullName] = useState('');
   const [currency, setCurrency] = useState('MYR');
   const [password, setPassword] = useState('');
@@ -212,6 +213,10 @@ export function Settings() {
             </span>
             <ArrowRight className="shrink-0 text-indigo-400 transition group-hover:translate-x-1" size={20} />
           </Link>
+          {user && (
+            <HomeRingSettings key={user.id} userId={user.id} categories={categories}
+              budgets={summary.categoryBudgets} loading={loading} />
+          )}
           <Card>
             <h2 className="mb-1 font-sora text-lg font-semibold text-ink">{t('Language')}</h2>
             <p className="mb-5 text-sm text-slate-500">{t('Choose the language used throughout SaveLah.')}</p>
