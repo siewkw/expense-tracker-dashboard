@@ -23,6 +23,23 @@ export type Transaction = {
   updated_at: string;
 };
 
+export type ExpenseRefund = {
+  id: string;
+  transaction_id: string;
+  user_id: string;
+  request_id: string;
+  amount: number;
+  refunded_on: string;
+  note: string | null;
+  created_at: string;
+};
+
+export type LedgerEntry = Transaction & {
+  refund_of?: string | null;
+  purchase_date?: string | null;
+  refunds?: Pick<ExpenseRefund, 'id' | 'refunded_on' | 'amount' | 'note'>[] | null;
+};
+
 export type TripStatus = 'upcoming' | 'active' | 'completed';
 
 export type Trip = {
@@ -216,6 +233,7 @@ export type Database = {
     Tables: {
       profiles: Table<Profile>;
       transactions: Table<Transaction>;
+      expense_refunds: Table<ExpenseRefund>;
       budgets: Table<Budget>;
       monthly_budgets: Table<MonthlyBudget>;
       investments: Table<Investment>;
@@ -234,7 +252,7 @@ export type Database = {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: { transaction_ledger: { Row: LedgerEntry; Relationships: [] } };
     Functions: {
       get_transaction_period_summary: {
         Args: { p_start_date: string; p_end_date: string; p_include_travel?: boolean };

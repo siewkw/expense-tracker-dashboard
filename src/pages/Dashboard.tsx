@@ -32,7 +32,8 @@ export function Dashboard() {
   const currency = profile?.currency ?? 'MYR';
   const excludedCategoryCount = categories.filter((category) => category.exclude_from_dashboard).length;
   const trend = dailySummary.map((item) => ({ date: item.day.slice(5), spending: item.spending, income: item.income }));
-  const rankedCategories = categorySummary
+  const credits = categorySummary.filter((item) => item.spending < 0);
+  const rankedCategories = categorySummary.filter((item) => item.spending > 0)
     .map((item) => ({ name: item.category, value: item.spending }))
     .sort((a, b) => b.value - a.value);
   const categoryTotal = rankedCategories.reduce((sum, item) => sum + item.value, 0);
@@ -105,7 +106,7 @@ export function Dashboard() {
                   labelFormatter={(label) => `Date ${label}`}
                   wrapperStyle={{ outline: 'none', zIndex: 10 }}
                 />
-                <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={false} />
+                <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={trend.length === 1} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -123,7 +124,7 @@ export function Dashboard() {
               <article key={transaction.id} className="flex items-center gap-3 py-4">
                 <CategoryTile category={transaction.category} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{transaction.merchant ?? transaction.category}</p>
+                  <p className="truncate text-sm font-semibold">{transaction.refund_of && 'Refund · '}{transaction.merchant ?? transaction.category}</p>
                   <p className="recent-activity-details text-xs text-slate-500">
                     {transaction.category}
                     <span className="block sm:inline"><span className="hidden sm:inline"> · </span>{transaction.occurred_on} · {transaction.payment_method ?? '-'}</span>
@@ -153,7 +154,7 @@ export function Dashboard() {
           <SectionHeading title="Budget pulse" description="How this month's spending compares with your plan." />
           <div className="h-60 sm:h-72">
             <ResponsiveContainer>
-              <BarChart data={[{ name: 'Budget', spent: summary.budgetSpending, remaining: summary.remainingBudget }]}>
+              <BarChart stackOffset="sign" data={[{ name: 'Budget', spent: summary.budgetSpending, remaining: summary.remainingBudget }]}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
@@ -177,7 +178,7 @@ export function Dashboard() {
                 <div className="h-2.5 rounded-full bg-slate-100">
                   <div
                     className={budget.alert === 'critical' ? 'h-2.5 rounded-full bg-red-500' : budget.alert === 'warning' ? 'h-2.5 rounded-full bg-amber-500' : 'h-2.5 rounded-full bg-brand-500'}
-                    style={{ width: `${Math.min(budget.usedPercent * 100, 100)}%` }}
+                    style={{ width: `${Math.max(0, Math.min(budget.usedPercent * 100, 100))}%` }}
                   />
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
@@ -211,14 +212,14 @@ export function Dashboard() {
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
                 <Legend />
-                <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={false} />
-                <Line type="monotone" dataKey="income" stroke="#ffbc77" strokeWidth={3} dot={false} />
+                <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={trend.length === 1} />
+                <Line type="monotone" dataKey="income" stroke="#ffbc77" strokeWidth={3} dot={trend.length === 1} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </Card>
         <Card>
-          <SectionHeading title="Where it went" description="Your spending mix by category." />
+          <SectionHeading title="Where it went" description={credits.length ? "Shares of positive net spending. Category credits are listed separately." : "Your spending mix by category."} />
           {categoryChart.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center">
               <div className="h-52 sm:h-64">
@@ -247,8 +248,13 @@ export function Dashboard() {
               </div>
             </div>
           ) : (
-            <p className="rounded-2xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No spending categories for this period.</p>
+            <p className="rounded-2xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No positive spending for this period.</p>
           )}
+          {credits.map((item) => (
+            <p className="mt-2 text-sm text-brand-600" key={item.category}>
+              {item.category} · Net credit {formatCurrency(-item.spending, currency)}
+            </p>
+          ))}
         </Card>
       </div>
 

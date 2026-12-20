@@ -301,7 +301,7 @@ option { background: var(--field); color: var(--text); }
   background: var(--card);
   font-size: .9rem;
 }
-.activity-row > :last-child { max-width: 38vw; }
+.activity-row > :nth-child(3) { max-width: 38vw; }
 .activity-row + .activity-row { border-top: 1px solid var(--line); }
 .activity-row:first-child, :not(.activity-row) + .activity-row { border-radius: 1.2rem 1.2rem 0 0; }
 .activity-row:not(:has(+ .activity-row)) { border-bottom-left-radius: 1.2rem; border-bottom-right-radius: 1.2rem; }

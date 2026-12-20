@@ -1,5 +1,8 @@
+import { RefundDetails } from '../components/RefundDetails';
+import { readLedger } from '../lib/ledger';
+import { canRefund } from '../lib/refunds';
 import { CategoryTile } from '../components/CategoryTile';
-import { Fragment, FormEvent, useCallback, useEffect, useState } from 'react';
+import { Fragment, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Pencil, Save, Search, Trash2, X } from 'lucide-react';
 import { Button, ErrorMessage, Field, Input, PageHeader, Select, Skeleton, TextArea } from '../components/ui';
 import { EmptyState } from '../components/EmptyState';
@@ -9,7 +12,7 @@ import { localDateKey } from '../lib/localDate';
 import { supabase } from '../lib/supabase';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { useAuth } from '../providers/AuthProvider';
-import type { Transaction, TransactionType } from '../types/database';
+import type { LedgerEntry, TransactionType } from '../types/database';
 import type { TripTransactionValue } from '../components/TripTransactionFields';
 import { TripTransactionFields } from '../components/TripTransactionFields';
 import { useTrips } from '../hooks/useTrips';
@@ -46,7 +49,7 @@ export function Transactions() {
   const { trips } = useTrips({ includeTransactions: false });
   const currency = profile?.currency ?? 'MYR';
   const activeCategories = categories.filter((category) => !category.is_archived);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<LedgerEntry[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState('');
   const [hasMore, setHasMore] = useState(true);
@@ -57,16 +60,26 @@ export function Transactions() {
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [sortBy, setSortBy] = useState('date_desc');
+  const [purchaseId, setPurchaseId] = useState<string | null>(null);
+  const pendingRead = useRef(0);
   const pageSize = 50;
+
+  function showPurchase(id: string | null) {
+    setPurchaseId(id);
+    setEditingId(null);
+    setTransactions([]);
+    window.scrollTo(0, 0);
+  }
 
   const filteredTransactions = transactions;
 
-  const loadTransactions = useCallback(async (offset = 0) => {
-    if (!user) return;
+  const loadTransactions = useCallback(async (offset = 0, reloadCount = 0) => {
+    if (!user) return false;
+    const read = ++pendingRead.current;
     setListLoading(true);
     setListError('');
     let processingErrorMessage = '';
-    if (offset === 0) {
+    if (offset === 0 && !reloadCount && !purchaseId) {
       const [recurringIncomeResult, recurringExpenseResult] = await Promise.all([
         supabase.rpc('process_recurring_incomes', { p_as_of: today() }),
         supabase.rpc('process_recurring_expenses', { p_as_of: today() }),
@@ -76,44 +89,50 @@ export function Transactions() {
         processingErrorMessage = `Recurring transactions could not be processed: ${processingError.message}. Existing history is shown below.`;
       }
     }
-    const from = offset;
-    const to = from + pageSize - 1;
-    let query = supabase
-      .from('transactions')
-      .select('id,user_id,occurred_on,amount,type,category,category_id,merchant,payment_method,notes,tags,recurring_income_id,recurring_expense_id,trip_id,original_amount,original_currency,exchange_rate,home_currency_amount,created_at,updated_at')
-      .eq('user_id', user.id);
+    // A new credit may sort ahead of a purchase on a previously loaded page.
+    const count = reloadCount || pageSize;
+    const nextRows: LedgerEntry[] = [];
+    while (nextRows.length < count) {
+      const from = offset + nextRows.length;
+      const size = Math.min(count - nextRows.length, 500);
+      const { data, error } = await readLedger(user.id, (query) => {
+        if (purchaseId) return query.eq('id', purchaseId).limit(1);
+        if (categoryFilter !== 'all') query = query.eq('category', categoryFilter);
+        if (paymentFilter !== 'all') query = query.eq('payment_method', paymentFilter);
+        if (typeFilter !== 'all') query = query.eq('type', typeFilter);
+        if (search.trim()) {
+          const term = `%${search.trim()}%`;
+          query = query.or(`merchant.ilike.${term},category.ilike.${term},payment_method.ilike.${term},notes.ilike.${term}`);
+        }
 
-    if (categoryFilter !== 'all') query = query.eq('category', categoryFilter);
-    if (paymentFilter !== 'all') query = query.eq('payment_method', paymentFilter);
-    if (typeFilter !== 'all') query = query.eq('type', typeFilter);
-    if (search.trim()) {
-      const term = `%${search.trim()}%`;
-      query = query.or(`merchant.ilike.${term},category.ilike.${term},payment_method.ilike.${term},notes.ilike.${term}`);
+        if (sortBy === 'date_asc') query = query.order('occurred_on', { ascending: true });
+        else if (sortBy === 'amount_desc') query = query.order('amount', { ascending: false });
+        else if (sortBy === 'amount_asc') query = query.order('amount', { ascending: true });
+        else if (sortBy === 'merchant_asc') query = query.order('merchant', { ascending: true });
+        else query = query.order('occurred_on', { ascending: false });
+        return query.range(from, from + size - 1);
+      }, true);
+      if (read !== pendingRead.current) return false;
+      if (error) {
+        setListLoading(false);
+        setListError(`We could not load transactions: ${error.message}`);
+        return false;
+      }
+      nextRows.push(...data);
+      if (data.length < size) break;
     }
-
-    if (sortBy === 'date_asc') query = query.order('occurred_on', { ascending: true });
-    else if (sortBy === 'amount_desc') query = query.order('amount', { ascending: false });
-    else if (sortBy === 'amount_asc') query = query.order('amount', { ascending: true });
-    else if (sortBy === 'merchant_asc') query = query.order('merchant', { ascending: true });
-    else query = query.order('occurred_on', { ascending: false });
-
-    const { data, error } = await query.range(from, to);
     setListLoading(false);
-    if (error) {
-      setListError(`We could not load transactions: ${error.message}`);
-      return;
-    }
-    const nextRows = (data ?? []) as Transaction[];
     setTransactions((current) => (offset > 0 ? [...current, ...nextRows] : nextRows));
-    setHasMore(nextRows.length === pageSize);
+    setHasMore(nextRows.length === count);
     setListError(processingErrorMessage);
-  }, [categoryFilter, paymentFilter, search, sortBy, typeFilter, user]);
+    return true;
+  }, [categoryFilter, paymentFilter, purchaseId, search, sortBy, typeFilter, user]);
 
   useEffect(() => {
     loadTransactions(0);
   }, [categoryFilter, loadTransactions, paymentFilter, search, sortBy, typeFilter]);
 
-  function startEditing(transaction: Transaction) {
+  function startEditing(transaction: LedgerEntry) {
     setEditingId(transaction.id);
     setEditingForm({
       occurred_on: transaction.occurred_on,
@@ -206,7 +225,11 @@ export function Transactions() {
   async function remove(id: string) {
     const confirmed = window.confirm('Delete this transaction?');
     if (!confirmed) return;
-    await supabase.from('transactions').delete().eq('id', id);
+    const { error } = await supabase.from('transactions').delete().eq('id', id);
+    if (error) {
+      setListError(error.code === '23503' ? 'Remove linked refunds before deleting this expense.' : error.message);
+      return;
+    }
     loadTransactions(0);
     refresh();
   }
@@ -217,6 +240,12 @@ export function Transactions() {
   return (
     <>
       <PageHeader title="Transactions" eyebrow="Activity" />
+      {purchaseId && (
+        <button type="button" className="min-h-11 font-semibold text-brand-600" onClick={() => showPurchase(null)}>
+          ← Back to Activity
+        </button>
+      )}
+      <div hidden={Boolean(purchaseId)}>
       <div className="activity-filters">
         <Field label="Search">
           <div className="relative">
@@ -264,6 +293,7 @@ export function Transactions() {
           }}
         />
       </details>
+      </div>
 
       <section>
         {listError ? <ErrorMessage message={listError} /> : null}
@@ -272,7 +302,7 @@ export function Transactions() {
             {Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-16" />)}
           </div>
         ) : null}
-        {transactions.length === 0 ? <EmptyState title="No transactions yet" description="Add expenses to populate your dashboard." /> : null}
+        {!listLoading && transactions.length === 0 ? <EmptyState title={purchaseId ? 'Expense unavailable' : 'No transactions yet'} description={purchaseId ? 'Return to Activity to refresh the list.' : 'Add expenses to populate your dashboard.'} /> : null}
         {transactions.length > 0 && filteredTransactions.length === 0 ? <EmptyState title="No matching transactions" description="Try a different search, filter, or sort option." /> : null}
         <div className="activity-list">
           {filteredTransactions.map((transaction, index) => (
@@ -286,6 +316,9 @@ export function Transactions() {
               )}
               <MobileTransactionCard
                 showDate={!dateSorted}
+                onViewPurchase={showPurchase}
+                viewingPurchase={Boolean(purchaseId)}
+                reload={() => loadTransactions(0, transactions.length + 1)}
                 transaction={transaction}
                 currency={currency}
                 isEditing={editingId === transaction.id}
@@ -381,6 +414,9 @@ function EditExpenseForm({
 
 function MobileTransactionCard({
   showDate,
+  onViewPurchase,
+  viewingPurchase,
+  reload,
   transaction,
   currency,
   isEditing,
@@ -394,7 +430,10 @@ function MobileTransactionCard({
   onSave,
 }: {
   showDate: boolean;
-  transaction: Transaction;
+  onViewPurchase: (id: string | null) => void;
+  viewingPurchase: boolean;
+  reload: () => Promise<boolean>;
+  transaction: LedgerEntry;
   currency: string;
   isEditing: boolean;
   editingForm: ExpenseForm;
@@ -421,8 +460,14 @@ function MobileTransactionCard({
         <p className="font-semibold">{transaction.merchant ?? transaction.category}</p>
         <p className="mt-1 text-xs text-slate-500">
           {showDate && <>{transaction.occurred_on} · </>}
-          {transaction.category} · {transaction.payment_method ?? '-'} · <span className="capitalize">{transaction.type}</span>
+          {transaction.category} · {transaction.payment_method ?? '-'} · <span className="capitalize">{transaction.refund_of ? 'Refund' : transaction.type}</span>
         </p>
+        {transaction.refund_of && (
+          <button type="button" className="min-h-11 text-left text-sm font-semibold text-brand-600"
+            onClick={() => onViewPurchase(transaction.refund_of ?? null)}>
+            View purchase · {transaction.purchase_date}
+          </button>
+        )}
         {transaction.recurring_expense_id && <p className="text-xs text-brand-600">Recurring expense</p>}
         {transaction.trip_id && <p className="text-xs text-purple-700">Travel expense</p>}
         {transaction.notes && <p className="mt-2 text-sm text-slate-600">{transaction.notes}</p>}
@@ -431,15 +476,18 @@ function MobileTransactionCard({
         <p className={`font-bold tabular-nums ${transaction.type === 'income' ? 'text-emerald-600' : 'text-ink'}`}>
           {formatCurrency(transaction.amount, currency)}
         </p>
-        <div className="flex">
-          <button type="button" className="grid size-11 place-items-center rounded-xl text-brand-600 hover:bg-slate-100" onClick={onEdit} aria-label="Edit">
-            <Pencil size={16} />
-          </button>
-          <button type="button" className="grid size-11 place-items-center rounded-xl text-red-600 hover:bg-slate-100" onClick={onDelete} aria-label="Delete">
-            <Trash2 size={16} />
-          </button>
-        </div>
+        {!transaction.refund_of && !transaction.refunds?.length && (
+          <div className="flex">
+            <button type="button" className="grid size-11 place-items-center rounded-xl text-brand-600 hover:bg-slate-100" onClick={onEdit} aria-label="Edit">
+              <Pencil size={16} />
+            </button>
+            <button type="button" className="grid size-11 place-items-center rounded-xl text-red-600 hover:bg-slate-100" onClick={onDelete} aria-label="Delete">
+              <Trash2 size={16} />
+            </button>
+          </div>
+        )}
       </div>
+      {canRefund(transaction) && <RefundDetails expanded={viewingPurchase} entry={transaction} currency={currency} reload={reload} />}
     </article>
   );
 }

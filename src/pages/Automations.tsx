@@ -76,6 +76,7 @@ export function Automations() {
   }, [monthStart, todayDate, weekEnd, weekStart]);
 
   const monthlyTopCategories = useMemo(() => topCategories(month.categorySummary, 6), [month.categorySummary]);
+  const positiveCategories = monthlyTopCategories.filter((item) => item.spending > 0);
   const weeklyTopCategories = useMemo(() => topCategories(week.categorySummary, 4), [week.categorySummary]);
   const liabilities = month.liabilities.reduce((sum, item) => sum + item.balance, 0) + month.properties.reduce((sum, item) => sum + item.mortgage_balance, 0);
   const assets = month.assets.reduce((sum, item) => sum + item.value, 0);
@@ -293,8 +294,8 @@ export function Automations() {
             <div className="h-72">
               <ResponsiveContainer>
                 <PieChart>
-                  <Pie data={monthlyTopCategories} dataKey="spending" nameKey="category" innerRadius={48} outerRadius={86} paddingAngle={2}>
-                    {monthlyTopCategories.map((item, index) => <Cell key={item.category} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
+                  <Pie data={positiveCategories} dataKey="spending" nameKey="category" innerRadius={48} outerRadius={86} paddingAngle={2}>
+                    {positiveCategories.map((item, index) => <Cell key={item.category} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
                   </Pie>
                   <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
                 </PieChart>
@@ -375,7 +376,7 @@ export function Automations() {
             <div className="h-2 rounded-full bg-slate-100">
               <div
                 className={budgetRisk.risk === 'high' ? 'h-2 rounded-full bg-red-600' : budgetRisk.risk === 'medium' ? 'h-2 rounded-full bg-amber-500' : 'h-2 rounded-full bg-brand-500'}
-                style={{ width: `${Math.min(month.summary.budget > 0 ? (budgetRisk.projectedSpending / month.summary.budget) * 100 : 0, 100)}%` }}
+                style={{ width: `${Math.max(0, Math.min(month.summary.budget > 0 ? (budgetRisk.projectedSpending / month.summary.budget) * 100 : 0, 100))}%` }}
               />
             </div>
           </div>
@@ -411,7 +412,7 @@ function ProgressRow({ label, amount, max, currency }: { label: string; amount: 
         <span className="text-slate-600">{formatCurrency(amount, currency)}</span>
       </div>
       <div className="h-2 rounded-full bg-slate-100">
-        <div className="h-2 rounded-full bg-brand-500" style={{ width: `${Math.min((amount / Math.max(max, 1)) * 100, 100)}%` }} />
+        <div className="h-2 rounded-full bg-brand-500" style={{ width: `${Math.max(0, Math.min((amount / Math.max(max, 1)) * 100, 100))}%` }} />
       </div>
     </div>
   );

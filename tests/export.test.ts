@@ -22,8 +22,11 @@ test('existing export shortcuts open a read-only export page without an upload f
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(navigation, /to: '\/import-export', label: 'Export'/);
   assert.match(app, /path="\/import-export" element=\{<ExportTransactions \/>\}/);
-  assert.match(page, /\.eq\('user_id', user\.id\)/);
+  const reader = readFileSync(new URL('../src/lib/ledger.ts', import.meta.url), 'utf8');
+  assert.match(page, /readAllLedger\(user\.id\)/);
+  assert.match(reader, /readLedger\(userId,/);
+  assert.match(reader, /\.eq\('user_id', userId\)/);
   assert.match(page, /finance-transactions\.csv/);
   assert.match(page, /finance-transactions\.xls/);
-  assert.doesNotMatch(page, /type="file"|\.insert\(|\.upsert\(|\.update\(|\.delete\(|useFinanceData/);
+  assert.doesNotMatch(page + reader, /type="file"|\.insert\(|\.upsert\(|\.update\(|\.delete\(|useFinanceData/);
 });
