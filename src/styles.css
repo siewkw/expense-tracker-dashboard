@@ -175,7 +175,6 @@ option { background: var(--field); color: var(--text); }
   background: var(--teal);
   margin-right: .45rem;
 }
-.swatch.inner { background: var(--amber); }
 .trend-panel { order: 1; }
 .ledger { padding: 0 1rem; }
 .ledger > * + *, .budget-row + .budget-row { border-top: 1px solid var(--line); }

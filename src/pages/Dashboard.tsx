@@ -9,11 +9,16 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieCh
 import { Card, ErrorMessage, PageHeader, Skeleton } from '../components/ui';
 import { CHART_COLORS } from '../constants/finance';
 import { currentMonthDate, formatCurrency, formatPercent } from '../lib/format';
+import { useAuth } from '../providers/AuthProvider';
+import { useHomeRingPreference } from '../hooks/useHomeRingPreference';
+import { ringOptions, selectedRings } from '../lib/homeBudgetRings';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
 
 export function Dashboard() {
+  const { user } = useAuth();
+  const { preference } = useHomeRingPreference(user?.id);
   const [showMoreBudgets, setShowMoreBudgets] = useState(false);
   const { startDate, endDate, setStartDate, setEndDate } = useLocalMonthRange();
   const { includeTravelExpenses, setIncludeTravelExpenses } = useTravelReportingPreference();
@@ -40,6 +45,10 @@ export function Dashboard() {
         },
       ]
     : rankedCategories;
+
+  const categoryRings = preference === null
+    ? undefined
+    : selectedRings(ringOptions(categories, summary.categoryBudgets), preference).map(({ budget }) => budget);
 
   const budgetsBySpending = [...summary.categoryBudgets].sort(
     (a, b) => b.spent - a.spent || a.category.localeCompare(b.category, 'en-MY'),
@@ -79,7 +88,7 @@ export function Dashboard() {
         <section className="balance-panel">
           <p className="eyebrow">{includeTravelExpenses ? 'Spending including travel' : thisMonth ? 'Spent this month' : 'Spending'}</p>
           <p className="balance-amount">{formatCurrency(summary.spending, currency)}</p>
-          <BudgetRings summary={summary} />
+          <BudgetRings summary={summary} categoryRings={categoryRings} />
           {summary.budget > 0 && (
             <p className="mt-2 text-sm text-slate-600">{formatCurrency(summary.remainingBudget, currency)} left to spend</p>
           )}

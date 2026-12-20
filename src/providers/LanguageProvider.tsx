@@ -3,6 +3,13 @@ import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useSt
 export type Language = 'en' | 'zh-CN';
 
 const translations: Record<string, string> = {
+  'First category': '第一个类别', 'Second category': '第二个类别', Automatic: '自动', None: '无', Unavailable: '不可用',
+  'Monthly limit only': '仅显示每月限额', 'Set a category budget': '设置类别预算',
+  'Home always shows your monthly limit when set. Add up to two category rings.': '设置后，首页会保留每月限额，另可添加最多两个类别进度环。',
+  'Automatic shows the first positive category budget on Home. You can pick active categories included on Home with a budget above zero.': '自动模式显示首页中第一个预算大于零的类别。你可以选择首页中预算大于零且未归档的类别。',
+  'Unavailable choices are hidden until eligible again. Pick new categories to replace them.': '不可用的类别会暂时隐藏，恢复后重新显示。你也可以选择新类别替换。',
+  'Saved automatically for this account in this browser.': '此偏好自动保存在当前浏览器中，仅适用于此账户。',
+  'Ring settings saved.': '进度环设置已保存。', 'Could not save ring settings in this browser.': '无法在当前浏览器保存进度环设置。',
   Home: '首页', Activity: '交易记录', More: '更多', Shortcuts: '快捷方式', 'Monthly overview': '本月概览',
   'Manage your money': '财务管理', 'App preferences': '应用偏好', 'Quick add': '快速记账',
   'Recent category shortcuts': '最近使用的类别', 'View all': '查看全部', 'Spending mix': '支出构成',
