@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Download, FileSpreadsheet } from 'lucide-react';
 import { Button, Card, PageHeader } from '../components/ui';
 import { downloadTextFile, toCsv, toExcelHtml, type CsvRow } from '../lib/csv';
-import { supabase } from '../lib/supabase';
+import { readAllLedger } from '../lib/ledger';
+import { exportEntry } from '../lib/refunds';
 import { useAuth } from '../providers/AuthProvider';
 import { useLanguage } from '../providers/LanguageProvider';
 
@@ -16,38 +17,13 @@ export function ExportTransactions() {
     if (!user || exporting) return;
     setMessage('');
     setExporting(true);
-    const allRows: CsvRow[] = [];
-    for (let offset = 0; ; offset += 1000) {
-      const { data, error } = await supabase
-        .from('transactions')
-        .select('occurred_on,type,amount,category,merchant,payment_method,notes,tags')
-        .eq('user_id', user.id)
-        .order('occurred_on', { ascending: false })
-        .range(offset, offset + 999);
-
-      if (error) {
-        setMessage(`Export failed. ${error.message}`);
-        setExporting(false);
-        return;
-      }
-
-      const batch = data ?? [];
-      allRows.push(
-        ...batch.map((transaction) => ({
-          date: transaction.occurred_on,
-          type: transaction.type,
-          amount: String(transaction.amount),
-          category: transaction.category,
-          merchant: transaction.merchant ?? '',
-          payment_method: transaction.payment_method ?? '',
-          notes: transaction.notes ?? '',
-          tags: transaction.tags.join('|'),
-        })),
-      );
-      if (batch.length < 1000) break;
-    }
-
+    const { data, error } = await readAllLedger(user.id);
     setExporting(false);
+    if (error) {
+      setMessage(`Export failed. ${error.message}`);
+      return;
+    }
+    const allRows: CsvRow[] = data.map(exportEntry);
     if (allRows.length === 0) {
       setMessage('No transactions available to export.');
       return;

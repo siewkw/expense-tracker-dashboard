@@ -1,4 +1,4 @@
-import type { Transaction, Trip } from '../types/database';
+import type { LedgerEntry, Transaction, Trip } from '../types/database';
 
 export const CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
 export const TRIP_SPENDING_EXCLUDED_CATEGORIES = new Set(['credit card repayment', 'income']);
@@ -56,10 +56,10 @@ export function isTripSpendingTransaction(
 }
 
 export function getTripSpending(transactions: Transaction[]) {
-  return roundCurrency(transactions.reduce(
-    (total, transaction) => total + (isTripSpendingTransaction(transaction) ? getTransactionHomeAmount(transaction) : 0),
+  return transactions.reduce(
+    (total, transaction) => total + (isTripSpendingTransaction(transaction) ? Math.round(getTransactionHomeAmount(transaction) * 100) : 0),
     0,
-  ));
+  ) / 100;
 }
 
 export function getTripActiveDayCount(trip: Pick<Trip, 'start_date' | 'end_date'>, today = new Date()) {
@@ -71,7 +71,7 @@ export function getTripActiveDayCount(trip: Pick<Trip, 'start_date' | 'end_date'
   return Math.max(Math.floor((effectiveEnd.getTime() - start.getTime()) / 86_400_000) + 1, 1);
 }
 
-export function summarizeTrip(trip: Trip, transactions: Transaction[]) {
+export function summarizeTrip(trip: Trip, transactions: LedgerEntry[]) {
   const spendingTransactions = transactions.filter(isTripSpendingTransaction);
   const spending = getTripSpending(spendingTransactions);
   const remaining = roundCurrency(Number(trip.total_budget) - spending);

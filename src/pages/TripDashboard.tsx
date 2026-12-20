@@ -15,7 +15,7 @@ export function TripDashboard() {
   const tripTransactions = transactions.filter((transaction) => transaction.trip_id === tripId);
   const summary = trip ? summarizeTrip(trip, tripTransactions) : null;
 
-  const categoryData = useMemo(() => groupTransactions(summary?.spendingTransactions ?? [], 'category'), [summary?.spendingTransactions]);
+  const categoryData = useMemo(() => groupTransactions(summary?.spendingTransactions ?? [], 'category').filter((item) => item.value > 0), [summary?.spendingTransactions]);
   const paymentData = useMemo(() => groupTransactions(summary?.spendingTransactions ?? [], 'payment_method'), [summary?.spendingTransactions]);
   const dailyData = useMemo(() => groupTransactions(summary?.spendingTransactions ?? [], 'occurred_on').sort((a, b) => a.name.localeCompare(b.name)), [summary?.spendingTransactions]);
 
@@ -136,7 +136,7 @@ export function TripDashboard() {
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white text-purple-600 shadow-sm"><ReceiptText size={17} /></span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink">{transaction.merchant ?? transaction.category}</p>
+                    <p className="truncate text-sm font-semibold text-ink">{transaction.refund_of && 'Refund · '}{transaction.merchant ?? transaction.category}</p>
                     <p className="mt-1 truncate text-xs text-slate-500">{transaction.category} · {transaction.occurred_on} · {transaction.payment_method ?? '-'}</p>
                     {transaction.original_amount && transaction.original_currency ? (
                       <p className="mt-1 text-xs text-purple-600">{formatCurrency(transaction.original_amount, transaction.original_currency)} at {Number(transaction.exchange_rate).toFixed(6)}</p>
@@ -190,10 +190,10 @@ function groupTransactions(
   const grouped = new Map<string, number>();
   transactions.forEach((transaction) => {
     const name = transaction[field] || 'Other';
-    grouped.set(name, (grouped.get(name) ?? 0) + getTransactionHomeAmount(transaction));
+    grouped.set(name, (grouped.get(name) ?? 0) + Math.round(getTransactionHomeAmount(transaction) * 100));
   });
   return [...grouped.entries()]
-    .map(([name, value]) => ({ name, value }))
+    .map(([name, value]) => ({ name, value: value / 100 }))
     .sort((a, b) => b.value - a.value);
 }
 

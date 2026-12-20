@@ -141,7 +141,7 @@ export function Budgets() {
           color: categoryColors.get(category) ?? CHART_COLORS[names.size % CHART_COLORS.length],
         };
       })
-      .filter((row) => row.allocated > 0 || row.spent > 0)
+      .filter((row) => row.allocated > 0 || row.spent !== 0)
       .sort((a, b) => b.allocated - a.allocated || b.spent - a.spent || a.category.localeCompare(b.category));
   }, [activeCategories, actualByCategory, allocationBase, budgetByCategory, categoryColors, summary.categoryBudgets]);
 
@@ -253,7 +253,7 @@ export function Budgets() {
               {comparisonRows.map((row) => {
                 const categoryAlert = getAlertStyle(row.alert);
                 const CategoryIcon = categoryAlert.icon;
-                const progress = row.allocated > 0 ? Math.min(row.usedPercent * 100, 100) : row.spent > 0 ? 100 : 0;
+                const progress = row.allocated > 0 ? Math.max(0, Math.min(row.usedPercent * 100, 100)) : row.spent > 0 ? 100 : 0;
 
                 return (
                   <div key={row.category} className="budget-row">
@@ -316,7 +316,7 @@ export function Budgets() {
           <p className="text-sm font-medium text-slate-700">{formatCurrency(summary.budgetSpending, currency)} spent</p>
         </div>
         <div className="mt-4 h-3 rounded-full bg-slate-100">
-          <div className={`h-3 rounded-full transition-[width] duration-700 ${alert.bar}`} style={{ width: `${Math.min(summary.budgetUsedPercent * 100, 100)}%` }} />
+          <div className={`h-3 rounded-full transition-[width] duration-700 ${alert.bar}`} style={{ width: `${Math.max(0, Math.min(summary.budgetUsedPercent * 100, 100))}%` }} />
         </div>
       </Card>
 

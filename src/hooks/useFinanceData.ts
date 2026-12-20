@@ -1,8 +1,9 @@
+import { readLedger } from '../lib/ledger';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { localDateKey } from '../lib/localDate';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
-import type { Asset, Budget, Category, Investment, Liability, MerchantRule, MonthlyBudget, Profile, Property, Transaction } from '../types/database';
+import type { Asset, Budget, Category, Investment, Liability, MerchantRule, MonthlyBudget, Profile, Property, LedgerEntry } from '../types/database';
 import { currentMonthDate } from '../lib/format';
 import { getEffectiveCategoryBudgets, getEffectiveMonthlyBudget } from '../lib/budgets';
 import { getErrorMessage } from '../lib/errors';
@@ -22,7 +23,7 @@ type FinanceData = {
   profile: Profile | null;
   categories: Category[];
   merchantRules: MerchantRule[];
-  transactions: Transaction[];
+  transactions: LedgerEntry[];
   dailySummary: DailySummary[];
   categorySummary: CategorySummary[];
   budgetCategorySummary: CategorySummary[];
@@ -109,17 +110,14 @@ export function useFinanceData(options: FinanceDataOptions = {}) {
     setError(null);
     const recurringProcessingError = await processRecurringTransactions(user.id);
 
-    let recentTransactionsQuery = supabase
-      .from('transactions')
-      .select('id,user_id,occurred_on,amount,type,category,category_id,merchant,payment_method,notes,tags,recurring_income_id,recurring_expense_id,trip_id,original_amount,original_currency,exchange_rate,home_currency_amount,created_at,updated_at')
-      .eq('user_id', user.id)
-      .gte('occurred_on', startDate)
-      .lte('occurred_on', endDate)
-      .order('occurred_on', { ascending: false })
-      .limit(recentTransactionLimit);
-    if (!includeTravelExpenses) {
-      recentTransactionsQuery = recentTransactionsQuery.is('trip_id', null);
-    }
+    const recentTransactionsQuery = recentTransactionLimit === 0
+      ? Promise.resolve({ data: [], error: null })
+      : readLedger(user.id, (query) => {
+        if (!includeTravelExpenses) query = query.is('trip_id', null);
+        return query.gte('occurred_on', startDate).lte('occurred_on', endDate)
+          .order('occurred_on', { ascending: false }).order('created_at', { ascending: false })
+          .limit(recentTransactionLimit);
+      });
 
     const summaryArgs = {
       p_start_date: startDate,
@@ -176,7 +174,7 @@ export function useFinanceData(options: FinanceDataOptions = {}) {
     const loadedCategories = (categories.data ?? []) as Category[];
     const excludedCategoryIds = new Set(loadedCategories.filter((item) => item.exclude_from_dashboard).map((item) => item.id));
     const excludedCategoryNames = new Set(loadedCategories.filter((item) => item.exclude_from_dashboard).map((item) => item.name.toLowerCase()));
-    const loadedTransactions = (transactions.data ?? []) as Transaction[];
+    const loadedTransactions = (transactions.data ?? []) as LedgerEntry[];
     const loadedCategorySummary = (categorySummary.data ?? []).map((item) => ({ category: item.category, spending: Number(item.spending) }));
     const loadedBudgetCategorySummary = (budgetCategorySummary.data ?? []).map((item) => ({ category: item.category, spending: Number(item.spending) }));
     const visibleTransactions = applyDashboardExclusions
@@ -224,7 +222,7 @@ export function useFinanceData(options: FinanceDataOptions = {}) {
     const categoryBudgetTotal = includedBudgets.reduce((sum, item) => sum + item.amount, 0);
     const budget = monthlyBudgetRecord?.amount ?? categoryBudgetTotal;
     const budgetCategorySummary = data.budgetCategorySummary.filter((item) => isBudgetSpendingCategory(item.category));
-    const budgetSpending = budgetCategorySummary.reduce((sum, item) => sum + item.spending, 0);
+    const budgetSpending = budgetCategorySummary.reduce((sum, item) => sum + Math.round(item.spending * 100), 0) / 100;
     const budgetUsedPercent = budget > 0 ? budgetSpending / budget : 0;
     const budgetAlert = budgetUsedPercent >= 1 ? 'critical' : budgetUsedPercent >= 0.8 ? 'warning' : 'healthy';
     const spendingByCategory = new Map(budgetCategorySummary.map((item) => [item.category, item.spending]));

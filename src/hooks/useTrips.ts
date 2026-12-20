@@ -1,14 +1,13 @@
+import { readAllLedger } from '../lib/ledger';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
-import type { Transaction, Trip } from '../types/database';
-
-const transactionFields = 'id,user_id,occurred_on,amount,type,category,category_id,merchant,payment_method,notes,tags,recurring_income_id,recurring_expense_id,trip_id,original_amount,original_currency,exchange_rate,home_currency_amount,created_at,updated_at';
+import type { LedgerEntry, Trip } from '../types/database';
 
 export function useTrips({ includeTransactions = true }: { includeTransactions?: boolean } = {}) {
   const { user } = useAuth();
   const [trips, setTrips] = useState<Trip[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<LedgerEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,12 +23,7 @@ export function useTrips({ includeTransactions = true }: { includeTransactions?:
         .eq('user_id', user.id)
         .order('start_date', { ascending: false }),
       includeTransactions
-        ? supabase
-          .from('transactions')
-          .select(transactionFields)
-          .eq('user_id', user.id)
-          .not('trip_id', 'is', null)
-          .order('occurred_on', { ascending: false })
+        ? readAllLedger(user.id, true)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
@@ -41,7 +35,7 @@ export function useTrips({ includeTransactions = true }: { includeTransactions?:
     }
 
     setTrips((tripResult.data ?? []) as Trip[]);
-    setTransactions((transactionResult.data ?? []) as Transaction[]);
+    setTransactions((transactionResult.data ?? []) as LedgerEntry[]);
     setLoading(false);
   }, [includeTransactions, user]);
 

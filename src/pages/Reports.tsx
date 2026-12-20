@@ -19,6 +19,8 @@ export function Reports() {
   });
   const currency = profile?.currency ?? 'MYR';
   const byCategory = categorySummary.map((item) => ({ category: item.category, amount: item.spending })).sort((a, b) => b.amount - a.amount);
+  const largest = byCategory.find((item) => item.amount > 0);
+  const positiveTotal = byCategory.reduce((total, item) => total + Math.max(0, item.amount), 0);
   const overspending = summary.categoryBudgets.filter((budget) => budget.spent > budget.amount).sort((a, b) => b.usedPercent - a.usedPercent);
 
   return (
@@ -77,7 +79,8 @@ export function Reports() {
                   <span className="font-semibold">{item.category}</span>
                   <span className="text-slate-500">{formatCurrency(item.amount, currency)}</span>
                 </div>
-                <progress className="mix-bar" aria-label={item.category} value={item.amount} max={summary.spending || 1} />
+                {item.amount < 0 ? <p className="text-sm text-brand-600">Net credit</p> :
+                  <progress className="mix-bar" aria-label={item.category} value={item.amount} max={positiveTotal || 1} />}
               </div>
             ))}
             {!byCategory.length && <p className="text-sm text-slate-500">No spending categories for this period.</p>}
@@ -89,7 +92,7 @@ export function Reports() {
         <div className="w-[72vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none"><StatCard label="Cash flow" value={formatCurrency(summary.income - summary.spending, currency)} /></div>
         <div className="w-[72vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none"><StatCard label="Savings rate" value={formatPercent(summary.savingsRate)} /></div>
         <div className="w-[72vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none"><StatCard label="Budget used" value={formatPercent(summary.budgetUsedPercent)} detail={`${formatCurrency(summary.budgetSpending, currency)} of ${formatCurrency(summary.budget, currency)}`} /></div>
-        <div className="w-[72vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none"><StatCard label="Largest category" value={byCategory[0]?.category ?? 'No expenses'} detail={byCategory[0] ? formatCurrency(byCategory[0].amount, currency) : undefined} /></div>
+        <div className="w-[72vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none"><StatCard label="Largest category" value={largest?.category ?? 'No net spending'} detail={largest ? formatCurrency(largest.amount, currency) : undefined} /></div>
       </div>
 
       <Card className={loading ? 'hidden' : 'mt-6'}>
