@@ -6,6 +6,7 @@ import { getSupabaseEnvironment } from './lib/environment';
 import '@fontsource/sora/700.css';
 import '@fontsource/sora/600.css';
 import './styles.css';
+import './living.css';
 
 const rootElement = document.getElementById('root');
 

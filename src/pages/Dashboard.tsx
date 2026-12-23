@@ -1,12 +1,15 @@
+import { greeting, netSaved, peakSpending } from '../lib/appearance';
+import { useAppearance } from '../hooks/useAppearance';
+import { useLanguage } from '../providers/LanguageProvider';
 import { useState } from 'react';
 import { CategoryTile } from '../components/CategoryTile';
 import { Link } from 'react-router-dom';
 import { BudgetRings } from '../components/BudgetRings';
 import { localDateKey } from '../lib/localDate';
 import { useLocalMonthRange } from '../hooks/useLocalMonthRange';
-import { ArrowDownRight, ArrowUpRight, ChevronRight, PiggyBank, ReceiptText, WalletCards } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, ErrorMessage, PageHeader, Skeleton } from '../components/ui';
+import { ArrowDownRight, ArrowUpRight, ChevronRight, Percent, PiggyBank, ReceiptText, WalletCards } from 'lucide-react';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Card, ErrorMessage, Skeleton } from '../components/ui';
 import { CHART_COLORS } from '../constants/finance';
 import { currentMonthDate, formatCurrency, formatPercent } from '../lib/format';
 import { useAuth } from '../providers/AuthProvider';
@@ -17,6 +20,9 @@ import { PeriodPicker } from '../components/PeriodPicker';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
 
 export function Dashboard() {
+  const { name, hour, preferences } = useAppearance();
+  const { t } = useLanguage();
+  const living = preferences.theme === 'living';
   const { user } = useAuth();
   const { preference } = useHomeRingPreference(user?.id);
   const [showMoreBudgets, setShowMoreBudgets] = useState(false);
@@ -32,6 +38,9 @@ export function Dashboard() {
   const currency = profile?.currency ?? 'MYR';
   const excludedCategoryCount = categories.filter((category) => category.exclude_from_dashboard).length;
   const trend = dailySummary.map((item) => ({ date: item.day.slice(5), spending: item.spending, income: item.income }));
+  const peak = peakSpending(trend);
+  const saved = netSaved(summary.income, summary.spending);
+  const budgetStatus = summary.budgetAlert === 'critical' ? 'Critical' : summary.budgetAlert === 'warning' ? 'Keep an eye on this' : 'Looking good';
   const credits = categorySummary.filter((item) => item.spending < 0);
   const rankedCategories = categorySummary.filter((item) => item.spending > 0)
     .map((item) => ({ name: item.category, value: item.spending }))
@@ -59,20 +68,20 @@ export function Dashboard() {
 
   return (
     <>
-      <PageHeader
-        title="SaveLah"
-        eyebrow={thisMonth ? 'Monthly overview' : 'Selected period'}
-        action={
-          <PeriodPicker
-            startDate={startDate}
-            endDate={endDate}
-            setStartDate={setStartDate}
-            setEndDate={setEndDate}
-            includeTravelExpenses={includeTravelExpenses}
-            setIncludeTravelExpenses={setIncludeTravelExpenses}
-          />
-        }
-      />
+      <header className="home-header mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
+        <div className="min-w-0">
+          <p className="eyebrow">{t(greeting(hour))}</p>
+          <h1 translate="no" dir="auto" className="text-3xl font-bold sm:text-4xl">{name}</h1>
+        </div>
+        <PeriodPicker
+          startDate={startDate}
+          endDate={endDate}
+          setStartDate={setStartDate}
+          setEndDate={setEndDate}
+          includeTravelExpenses={includeTravelExpenses}
+          setIncludeTravelExpenses={setIncludeTravelExpenses}
+        />
+      </header>
       {error ? <ErrorMessage message={`We could not load your dashboard data. ${error}`} /> : null}
       {excludedCategoryCount > 0 ? (
         <p className="mb-5 rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-700">
@@ -89,25 +98,45 @@ export function Dashboard() {
         <section className="balance-panel">
           <p className="eyebrow">{includeTravelExpenses ? 'Spending including travel' : thisMonth ? 'Spent this month' : 'Spending'}</p>
           <p className="balance-amount">{formatCurrency(summary.spending, currency)}</p>
-          <BudgetRings summary={summary} categoryRings={categoryRings} />
+          <BudgetRings summary={summary} categoryRings={categoryRings} separate={living} />
           {summary.budget > 0 && (
             <p className="mt-2 text-sm text-slate-600">{formatCurrency(summary.remainingBudget, currency)} left to spend</p>
           )}
         </section>
         <section className="trend-panel min-w-0">
-          <p className="eyebrow mb-2">Monthly trend</p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className={living ? 'trend-title' : 'eyebrow'}>{thisMonth ? 'Monthly trend' : 'Selected period'}</h2>
+            {peak !== null && <p className="trend-peak text-sm text-brand-600">{t('Peak')} {formatCurrency(peak, currency)}</p>}
+          </div>
           <div className="h-44">
             <ResponsiveContainer>
-              <LineChart data={trend} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                <XAxis dataKey="date" tick={{ fill: '#b8cbd3', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#b8cbd3', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  formatter={(value) => [formatCurrency(Number(value), currency), 'Spending']}
-                  labelFormatter={(label) => `Date ${label}`}
-                  wrapperStyle={{ outline: 'none', zIndex: 10 }}
-                />
-                <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={trend.length === 1} />
-              </LineChart>
+              {living ? (
+                <AreaChart data={trend} margin={{ top: 10, bottom: 0, left: 8, right: 8 }}>
+                  <defs>
+                    <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop stopColor="#85e9d7" stopOpacity=".36" />
+                      <stop offset="1" stopColor="#85e9d7" stopOpacity=".04" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} strokeDasharray="4 5" />
+                  <XAxis dataKey="date" tick={{ fontSize: 13 }} axisLine={false} tickLine={false} minTickGap={15} />
+                  <YAxis hide domain={[(min: number) => Math.min(min, 0), (max: number) => Math.max(max, 0)]} />
+                  <Tooltip formatter={(value) => [formatCurrency(Number(value), currency), t('Spending')]} />
+                  <Area baseValue={0} type="monotone" dataKey="spending" stroke="#97f1df" strokeWidth={3} dot={trend.length === 1}
+                    fill="url(#trend-fill)" isAnimationActive={false} />
+                </AreaChart>
+              ) : (
+                <LineChart data={trend} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
+                  <XAxis dataKey="date" tick={{ fill: '#b8cbd3', fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: '#b8cbd3', fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    formatter={(value) => [formatCurrency(Number(value), currency), 'Spending']}
+                    labelFormatter={(label) => `Date ${label}`}
+                    wrapperStyle={{ outline: 'none', zIndex: 10 }}
+                  />
+                  <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={trend.length === 1} />
+                </LineChart>
+              )}
             </ResponsiveContainer>
           </div>
         </section>
@@ -137,15 +166,16 @@ export function Dashboard() {
         </section>
       </div>
 
-      <div className={loading ? 'hidden' : '-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 xl:grid-cols-4'}>
+      <div className={loading ? 'hidden' : living ? 'home-metrics grid grid-cols-2 gap-3 xl:grid-cols-4' : '-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 xl:grid-cols-4'}>
         <KpiCard icon={ArrowUpRight} label="Income" value={formatCurrency(summary.income, currency)} tone="success" />
+        <KpiCard icon={PiggyBank} label={thisMonth ? 'Saved this month' : 'Saved this period'}
+          value={formatCurrency(saved, currency)} tone={saved < 0 ? 'danger' : 'success'} detail="Income minus net spending" />
         <KpiCard icon={ArrowDownRight} label="Expenses" value={formatCurrency(summary.spending, currency)} tone="danger" />
-        <KpiCard icon={PiggyBank} label="Savings" value={formatPercent(summary.savingsRate)} tone="purple" />
-        <KpiCard icon={WalletCards} label="Budget remaining" value={formatCurrency(summary.remainingBudget, currency)} tone="indigo" detail={summary.budgetAlert === 'critical' ? 'Critical' : summary.budgetAlert === 'warning' ? 'Keep an eye on this' : 'Looking good'} />
+        <KpiCard icon={Percent} label="Savings" value={formatPercent(summary.savingsRate)} tone="purple" />
       </div>
 
-      <div className={loading ? 'hidden' : 'mt-5 grid gap-4 sm:grid-cols-2'}>
-        <KpiCard icon={ReceiptText} label="Budget used" value={formatPercent(summary.budgetUsedPercent)} tone="indigo" detail={`${formatCurrency(summary.budgetSpending, currency)} of ${formatCurrency(summary.budget, currency)}`} compact />
+      <div className={loading ? 'hidden' : 'home-stats mt-5 grid gap-4 sm:grid-cols-2'}>
+        <KpiCard icon={ReceiptText} label="Budget used" value={formatPercent(summary.budgetUsedPercent)} tone="indigo" detail={`${formatCurrency(summary.budgetSpending, currency)} of ${formatCurrency(summary.budget, currency)} · ${t(budgetStatus)}`} compact />
         <KpiCard icon={WalletCards} label="Investments" value={formatCurrency(summary.investmentValue, currency)} tone="success" compact />
       </div>
 
