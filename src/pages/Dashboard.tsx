@@ -4,6 +4,7 @@ import { useLanguage } from '../providers/LanguageProvider';
 import { useState } from 'react';
 import { CategoryTile } from '../components/CategoryTile';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../components/BrandLogo';
 import { BudgetRings } from '../components/BudgetRings';
 import { localDateKey } from '../lib/localDate';
 import { useLocalMonthRange } from '../hooks/useLocalMonthRange';
@@ -70,6 +71,7 @@ export function Dashboard() {
     <>
       <header className="home-header mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
         <div className="min-w-0">
+          <BrandLogo size="sm" className="mb-3" />
           <p className="eyebrow">{t(greeting(hour))}</p>
           <h1 translate="no" dir="auto" className="text-3xl font-bold sm:text-4xl">{name}</h1>
         </div>

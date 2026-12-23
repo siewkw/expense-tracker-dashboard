@@ -175,7 +175,7 @@ export function Income() {
             <div>
               <h2 className="font-sora text-lg font-semibold text-ink">{mode === 'one-time' ? 'Add income' : 'Schedule monthly income'}</h2>
               <p className="mt-1 text-sm text-slate-500">
-                {mode === 'one-time' ? 'Record salary, freelance work, refunds, or other money received.' : 'SaveLah will add it when you open the app on or after the selected day.'}
+                {mode === 'one-time' ? 'Record salary, freelance work, refunds, or other money received.' : 'SaveX will add it when you open the app on or after the selected day.'}
               </p>
             </div>
           </div>

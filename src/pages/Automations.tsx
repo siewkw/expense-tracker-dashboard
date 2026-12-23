@@ -150,7 +150,7 @@ export function Automations() {
 
       <Card className={loading ? 'hidden' : 'mt-6'}>
         <SectionTitle icon={CalendarDays} title="Scheduled Monthly Subscriptions" />
-        <p className="mb-4 text-sm text-slate-500">Created from Add Expense. Charges are added when you next open SaveLah on or after their monthly date.</p>
+        <p className="mb-4 text-sm text-slate-500">Created from Add Expense. Charges are added when you next open SaveX on or after their monthly date.</p>
         {scheduledSubscriptions.length === 0 ? (
           <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">No automatic subscriptions yet. Switch on Repeat this expense monthly when adding an expense.</p>
         ) : (

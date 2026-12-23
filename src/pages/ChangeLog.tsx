@@ -25,7 +25,7 @@ export function ChangeLog() {
     <>
       <PageHeader
         title="What’s New"
-        description="A simple record of the features, improvements, and fixes added to SaveLah."
+        description="A simple record of the features, improvements, and fixes added to SaveX."
       />
 
       <div className="mx-auto max-w-3xl space-y-5">

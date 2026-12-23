@@ -1,4 +1,4 @@
-# SaveLah Change Log Convention
+# SaveX Change Log Convention
 
 Every user-visible release must add an entry to `src/data/changelog.ts`.
 

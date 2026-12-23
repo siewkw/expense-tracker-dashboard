@@ -63,7 +63,7 @@ export function NamePrompt({ appearance }: { appearance: AccountAppearance }) {
 
   return (
     <dialog className="name-prompt" ref={dialog} aria-labelledby="name-title" onCancel={(event) => event.preventDefault()}>
-      <p className="eyebrow">SaveLah</p>
+      <p className="eyebrow">SaveX</p>
       <h1 id="name-title" className="mb-3 text-2xl font-bold">{t('What should we call you?')}</h1>
       {appearance.lookupFailed ? (
         <>

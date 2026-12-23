@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'savelah-v7';
+const CACHE_VERSION = 'savelah-v8';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const APP_SHELL = [
@@ -6,10 +6,11 @@ const APP_SHELL = [
   '/index.html',
   '/offline.html',
   '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png',
+  '/icons/favicon-32.png?v=4',
+  '/icons/icon-192.png?v=4',
+  '/icons/icon-512.png?v=4',
+  '/icons/icon-maskable-512.png?v=4',
+  '/icons/apple-touch-icon.png?v=4',
 ];
 
 self.addEventListener('install', (event) => {

@@ -320,7 +320,7 @@ export function AddExpense() {
                   required
                 />
               </Field>
-              <p className="mt-2 text-xs text-slate-500">For shorter months, SaveLah uses the final day of the month.</p>
+              <p className="mt-2 text-xs text-slate-500">For shorter months, SaveX uses the final day of the month.</p>
             </div>
           ) : null}
         </div>

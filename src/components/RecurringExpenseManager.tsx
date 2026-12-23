@@ -185,7 +185,7 @@ function RecurringExpenseManagerContent({
           <div>
             <h2 className="font-sora text-lg font-semibold text-ink">Active recurring expenses</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-              Due charges become transactions when you open SaveLah on or after their monthly date, then flow into Budget, Dashboard, history, and charts.
+              Due charges become transactions when you open SaveX on or after their monthly date, then flow into Budget, Dashboard, history, and charts.
             </p>
           </div>
         </div>

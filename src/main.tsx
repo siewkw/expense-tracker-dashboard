@@ -3,8 +3,6 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AppErrorBoundary, StartupFailure } from './components/StartupGuard';
 import { getSupabaseEnvironment } from './lib/environment';
-import '@fontsource/sora/700.css';
-import '@fontsource/sora/600.css';
 import './styles.css';
 import './living.css';
 
@@ -19,7 +17,7 @@ const root = ReactDOM.createRoot(rootElement);
 async function startApp() {
   const environment = getSupabaseEnvironment();
   if (!environment.ok) {
-    console.error(`SaveLah configuration error: ${environment.error}`);
+    console.error(`SaveX configuration error: ${environment.error}`);
     root.render(<StartupFailure message="The app connection is not configured correctly. Please contact the administrator." />);
     return;
   }
@@ -45,7 +43,7 @@ async function startApp() {
       </React.StrictMode>,
     );
   } catch (error) {
-    console.error('SaveLah failed during startup:', error);
+    console.error('SaveX failed during startup:', error);
     root.render(<StartupFailure message="The app could not finish loading. Please try again." />);
   }
 }
