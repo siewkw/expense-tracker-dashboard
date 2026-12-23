@@ -154,8 +154,72 @@
 .living .home-metrics p:nth-child(2) { font-size: clamp(1.05rem, 4.6vw, 1.4rem); margin-top: .25rem; }
 .living .home-metrics > section > div > div { max-width: 100%; }
 .living .home-stats > section > div { flex-wrap: wrap-reverse; }
-.living .activity-list h2 { width: fit-content; margin-block: .5rem; padding: .45rem .85rem; background: var(--field); border-radius: 1rem; }
-.living .activity-row { background: linear-gradient(115deg, #ffffff0e, transparent), #0d293ee6; }
+
+/* Activity uses native controls and a flat list so custom sorts retain server order. */
+.living .activity-filters,
+.living .activity-filters + details > .fintech-card,
+.living .activity-list > :is(.activity-row, div) {
+  background: var(--glass);
+  border: 1px solid #e6faff65;
+  border-radius: 1.55rem;
+  box-shadow: var(--rim);
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+  backdrop-filter: blur(10px) saturate(145%);
+}
+.living .activity-filters {
+  padding: .875rem;
+  gap: .75rem;
+}
+.living .activity-filters label > span { color: var(--text); padding-inline: .35rem; }
+.living .activity-filters input::placeholder { color: var(--muted); }
+.living .activity-filters :is(input, select),
+.living .activity-filters + details > summary,
+.living .activity-list > h2 {
+  background: linear-gradient(150deg, #dcf8ff26, #a6dbff09 48%, #061a2b40), #0c253c99;
+  border: 1px solid #ddfaff57;
+  box-shadow: inset 0 1px 1px #ffffff59, inset 0 -1px 3px #a3eaff24, 0 3px 9px #00142433;
+  color: var(--text);
+}
+.living .activity-filters :is(input, select):focus-visible {
+  border-color: var(--mint);
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+.living .activity-filters + details { margin-block: .75rem; }
+.living .activity-filters + details > summary,
+.living .activity-list > h2 {
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+  background-color: #0c253cbd;
+  border-radius: 1.4rem;
+  padding: .65rem 1rem;
+}
+.living .activity-filters + details > summary { color: var(--mint); }
+.living .activity-filters + details[open] > summary { margin-bottom: .65rem; }
+.living .activity-list > h2 {
+  width: fit-content;
+  margin-block: 1rem .55rem;
+  padding-block: .45rem;
+  font-size: .9375rem;
+}
+.living .activity-list > :is(.activity-row, div) { margin-block: .625rem; }
+.living .activity-row > details { border-color: #d7f6ff47; }
+
+/* Inset surfaces for schedules, allocations, preferences and update notes. */
+.living .activity-filters + details .bg-white,
+.living .activity-list > div :is(input, select, textarea),
+.living .activity-row details :is(input, textarea, .bg-slate-50),
+.living .fintech-card :is(article.bg-slate-50\/60, div.bg-slate-50\/60, div.bg-slate-50\/70, div.bg-white\/80) {
+  background: linear-gradient(135deg, #e6fcff1c, #89cbee08 52%, #061a2b29), #0a25398c;
+  border-color: #d5f6ff45;
+  box-shadow: inset 0 1px 1px #ffffff45, inset 0 -1px 3px #b1ebff22, 0 3px 9px #00142429;
+}
+@media (max-width: 359px) {
+  .living .activity-filters { padding: .625rem .5rem; gap: .5rem; }
+  .living .activity-filters input::placeholder { font-size: .8125rem; }
+  .living .activity-filters select { padding-inline: .2rem; text-overflow: ellipsis; }
+}
+
 .living .expense-save { background: none; }
 .living aside { background: #071f32bb; }
 .living aside a[aria-current] { background: #ccf9ff23; box-shadow: inset 0 1px #f2ffff33; }
