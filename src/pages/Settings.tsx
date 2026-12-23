@@ -1,3 +1,5 @@
+import { AppearanceSettings } from '../components/AppearanceSettings';
+import { useAppearance } from '../hooks/useAppearance';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowRight, Check, Ellipsis, Eye, EyeOff, Pencil, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -15,6 +17,7 @@ import {
 } from '../lib/navigation';
 
 export function Settings() {
+  const { profileSaved } = useAppearance();
   const { user } = useAuth();
   const { categories, merchantRules, profile, refresh, summary, loading } = useFinanceData({ includeWealth: false });
   const [fullName, setFullName] = useState('');
@@ -57,6 +60,7 @@ export function Settings() {
       full_name: fullName,
       currency,
     });
+    if (!error) profileSaved(fullName);
     setMessage(error ? error.message : t('Settings saved.'));
     refresh();
   }
@@ -200,6 +204,7 @@ export function Settings() {
 
       <div className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr]">
         <div className="space-y-4">
+          <AppearanceSettings />
           <Link
             to="/changelog"
             className="group flex items-center gap-4 rounded-[22px] border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-indigo-200"

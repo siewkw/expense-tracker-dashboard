@@ -20,14 +20,40 @@ function Ring({ radius, usage, color, width }: { radius: number; usage: number; 
   );
 }
 
-export function BudgetRings({ summary, categoryRings }: {
+export function BudgetRings({ summary, categoryRings, separate = false }: {
   summary: BudgetSummary;
+  separate?: boolean;
   categoryRings?: BudgetSummary['categoryBudgets'];
 }) {
   if (summary.budget <= 0) return <p className="mt-3 text-sm text-slate-500">No budget set</p>;
 
   const automatic = automaticRing(summary.categoryBudgets);
   const rings = categoryRings ?? (automatic ? [automatic] : []);
+  if (separate) {
+    const items = [
+      { id: 'monthly', label: 'Monthly limit', usage: summary.budgetUsedPercent, color: 'var(--teal)' },
+      ...rings.map((ring, i) => ({ id: ring.id, label: ring.category, usage: ring.usedPercent, color: categoryColors[i] })),
+    ];
+    return (
+      <div className="ring-row">
+        {items.map(({ id, label, usage, color }) => {
+          const percent = formatPercent(usage);
+          return (
+            <div key={id}>
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="45" fill="#09233555" />
+                <Ring radius={45} width={8} usage={usage} color={color} />
+                <text x="50" y="50" textAnchor="middle" dy=".35em" fontWeight="700" fill="currentColor"
+                  fontSize={Math.min(20, 107 / percent.length)}>{percent}</text>
+              </svg>
+              <p>{label}<span className="sr-only"> {percent}</span></p>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   const compact = rings.length === 2;
   const width = compact ? 7 : 9;
   const monthly = formatPercent(summary.budgetUsedPercent);

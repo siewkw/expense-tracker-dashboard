@@ -3,6 +3,14 @@ import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useSt
 export type Language = 'en' | 'zh-CN';
 
 const translations: Record<string, string> = {
+  'Good morning': '早上好', 'Good afternoon': '下午好', 'Good evening': '晚上好',
+  'Appearance and greeting': '外观与问候', Theme: '主题', Classic: '经典', Scenery: '风景', Dusk: '黄昏', Night: '夜晚',
+  'Pause background motion': '暂停背景动画', 'What should we call you?': '怎么称呼你？',
+  'Saved for this account on this device.': '仅为此设备上的当前账户保存。',
+  Nickname: '昵称', 'Save nickname': '保存昵称', 'Nickname saved.': '昵称已保存。', Continue: '继续', Retry: '重试',
+  'Enter a nickname without an @ sign.': '请输入不含 @ 的昵称。', 'Could not load your profile.': '无法加载个人资料。',
+  'Could not save. Allow site storage and try again.': '无法保存。请允许网站存储后重试。',
+  'Saved this month': '本月结余', 'Saved this period': '期间结余', 'Income minus net spending': '收入减去净支出', Peak: '峰值',
   'First category': '第一个类别', 'Second category': '第二个类别', Automatic: '自动', None: '无', Unavailable: '不可用',
   'Monthly limit only': '仅显示每月限额', 'Set a category budget': '设置类别预算',
   'Home always shows your monthly limit when set. Add up to two category rings.': '设置后，首页会保留每月限额，另可添加最多两个类别进度环。',
@@ -175,7 +183,7 @@ function localizeDom(root: ParentNode, language: Language) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node = walker.nextNode() as Text | null;
   while (node) {
-    if (!['SCRIPT', 'STYLE'].includes(node.parentElement?.tagName ?? '')) {
+    if (node.parentElement?.translate !== false && !['SCRIPT', 'STYLE'].includes(node.parentElement?.tagName ?? '')) {
       const current = node.nodeValue ?? '';
       const previous = storedText.get(node);
       if (!previous || (current !== previous.source && current !== previous.translated)) {

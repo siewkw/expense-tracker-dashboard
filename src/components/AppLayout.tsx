@@ -1,3 +1,7 @@
+import type { User } from '@supabase/supabase-js';
+import { useAccountAppearance } from '../hooks/useAppearance';
+import { NamePrompt } from './AppearanceSettings';
+import { Scenery } from './Scenery';
 import { ChevronRight, Ellipsis, LogOut, Newspaper, Plus, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../providers/AuthProvider';
@@ -19,23 +23,42 @@ const menuGroups = [
 const menuItems = [...appNavigationItems, { to: '/changelog', label: 'What’s New', icon: Newspaper }];
 
 export function AppLayout() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
+  return user ? <AccountLayout key={user.id} user={user} /> : null;
+}
+
+function AccountLayout({ user }: { user: User }) {
+  const { signOut } = useAuth();
+  const appearance = useAccountAppearance(user);
+  const living = appearance.preferences.theme === 'living';
   const location = useLocation();
   const menu = useRef<React.ElementRef<'dialog'>>(null);
   const { t } = useLanguage();
-  const { shortcuts: mobileShortcuts } = useMobileShortcuts(user?.id);
+  const { shortcuts: mobileShortcuts } = useMobileShortcuts(user.id);
 
   const hasAdd = mobileShortcuts.some(({ to }) => to === '/add-expense');
   const moreActive = !mobileShortcuts.some(({ to }) => to === location.pathname);
 
+  const background = living && <Scenery preferences={appearance.preferences} hour={appearance.hour} />;
+  const shell = clsx('min-h-screen', living && 'living');
+  if (!appearance.name) {
+    return (
+      <div className={shell}>
+        {background}
+        <NamePrompt appearance={appearance} />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen">
+    <div className={shell}>
+      {background}
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 overflow-y-auto border-r border-slate-200/80 bg-slate-50/80 px-4 py-5 backdrop-blur-xl lg:flex lg:flex-col">
         <div className="mb-6 flex items-center gap-3 px-2">
           <BrandLogo showName={false} />
           <div>
             <p className="app-wordmark text-lg text-ink">SaveLah</p>
-            <p className="max-w-40 truncate text-xs text-slate-400">{user?.email}</p>
+            <p className="max-w-40 truncate text-xs text-slate-400">{user.email}</p>
           </div>
         </div>
         <nav className="space-y-1">
@@ -78,7 +101,7 @@ export function AppLayout() {
               <div className="min-w-0">
                 <p className="eyebrow">SaveLah</p>
                 <h2 id="menu-title" className="text-3xl font-bold">{t('More')}</h2>
-                <p className="truncate text-sm text-slate-500">{user?.email}</p>
+                <p className="truncate text-sm text-slate-500">{user.email}</p>
               </div>
               <button
                 onClick={() => menu.current?.close()}
@@ -122,7 +145,7 @@ export function AppLayout() {
         </dialog>
 
         <main className="app-content mx-auto w-full min-w-0 max-w-7xl px-4 py-6 pb-32 sm:px-7 sm:py-8 lg:px-10 lg:pb-10">
-          <Outlet />
+          <Outlet context={appearance} />
         </main>
 
         {!hasAdd && location.pathname !== '/add-expense' ? (
@@ -138,12 +161,14 @@ export function AppLayout() {
         <nav
           className="mobile-tabs fixed inset-x-0 bottom-0 z-40 grid lg:hidden"
           style={{ gridTemplateColumns: `repeat(${mobileShortcuts.length + 1}, minmax(0, 1fr))` }}
+          data-dense={mobileShortcuts.length === 5}
           aria-label={t('Customized Shortcuts')}
         >
           {mobileShortcuts.map(({ to, label, shortLabel, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
+              title={t(label)}
               end={to === '/'}
               className={({ isActive }) =>
                 clsx(
@@ -162,7 +187,7 @@ export function AppLayout() {
             className={clsx('flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', moreActive ? 'text-brand-600' : 'text-slate-400')}
           >
             <Ellipsis size={21} />
-            {t('More')}
+            <span>{t('More')}</span>
           </button>
         </nav>
         <PwaInstallPrompt />
