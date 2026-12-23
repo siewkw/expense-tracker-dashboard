@@ -24,8 +24,8 @@ export function PeriodPicker({ startDate, endDate, setStartDate, setEndDate, inc
         {shortDate(startDate)} – {shortDate(endDate)}
         <ChevronDown size={15} />
       </summary>
-      <div className="mt-3 grid max-w-sm gap-3">
-        <div className="grid grid-cols-2 gap-3">
+      <div className="period-controls mt-3 grid max-w-sm gap-3">
+        <div className="period-dates grid grid-cols-2 gap-3">
           <Field label="From"><Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></Field>
           <Field label="To"><Input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></Field>
         </div>

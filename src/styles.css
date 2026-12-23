@@ -207,6 +207,33 @@ option { background: var(--field); color: var(--text); }
 }
 .period-picker summary::-webkit-details-marker { display: none; }
 .period-picker[open] summary svg:last-child { transform: rotate(180deg); }
+.home-header .period-picker[open] {
+  width: min(100%, 26rem);
+  min-width: 0;
+}
+.home-header .period-picker[open] summary svg:last-child { margin-inline-start: auto; }
+.home-header .period-controls { max-width: none; }
+.home-header .period-dates {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.375rem), 1fr));
+}
+/* Let the grid size the native control, even when WebKit prefers a wider date. */
+.home-header .period-dates input[type=date] {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 0;
+  min-inline-size: 100%;
+  max-inline-size: 100%;
+  padding-inline: .5rem;
+  font-size: 1rem;
+}
+@supports (-webkit-touch-callout: none) {
+  .home-header .period-dates input[type=date] { -webkit-appearance: none; }
+  .home-header .period-dates input::-webkit-date-and-time-value { text-align: start; }
+}
+.home-header .period-controls input:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
 .mix-bar {
   display: block;
   appearance: none;

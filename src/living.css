@@ -118,6 +118,71 @@
   box-shadow: inset 0 1px #ffffff42, 0 3px 9px #061b2c27;
 }
 .living .period-picker[open] { border-radius: 1.4rem; padding: .875rem; background: var(--card); }
+.living .home-header .period-picker[open] {
+  padding: .5rem .9375rem .875rem;
+  border: 1px solid #e6faff65;
+  border-radius: 1.75rem;
+  background: var(--glass);
+  box-shadow: var(--rim);
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+  backdrop-filter: blur(10px) saturate(145%);
+}
+.living .home-header .period-picker[open] summary {
+  padding: 0;
+  border: none;
+  border-radius: .5rem;
+  background: transparent;
+  box-shadow: none;
+  font-size: .9375rem;
+}
+.living .home-header .period-controls {
+  margin-top: .25rem;
+  gap: 1rem;
+}
+.living .home-header .period-dates label > span {
+  color: var(--muted);
+  font-size: .8125rem;
+  margin: 0 .25rem .375rem;
+}
+.living .home-header .period-dates input {
+  border: 1px solid #ceefff66;
+  border-radius: .9375rem;
+  background: linear-gradient(150deg, #bbecff1c, transparent), #071e32a8;
+  box-shadow: inset 0 1px 1px #ffffff33, 0 2px 5px #00142430;
+}
+.living .home-header .period-controls > label {
+  gap: .75rem;
+  padding: .875rem 0 0;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+@media (forced-colors: none) {
+  .living .home-header .period-controls input[type=checkbox] {
+    appearance: none;
+    width: 2.875rem;
+    height: 1.75rem;
+    border: 1px solid #d1ebff99;
+    border-radius: 2rem;
+    background: #061b2f9c;
+    cursor: pointer;
+  }
+  .living .home-header .period-controls input[type=checkbox]::before {
+    content: "";
+    display: block;
+    margin: 3px;
+    width: calc(1.75rem - 8px);
+    height: calc(1.75rem - 8px);
+    border-radius: 50%;
+    background: var(--text);
+  }
+  .living .home-header .period-controls input[type=checkbox]:checked { background: var(--mint); }
+  .living .home-header .period-controls input[type=checkbox]:checked::before {
+    margin-inline-start: auto;
+    background: #0a3540;
+  }
+}
 .living .home-grid .balance-panel { padding: 1.2rem 1rem 1rem; border-radius: 2rem; }
 .living .balance-amount { font-size: clamp(2rem, 10vw, 2.75rem); line-height: 1.12; }
 .living .ring-row {
