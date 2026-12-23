@@ -214,7 +214,7 @@ export function Settings() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-sora text-lg font-semibold text-ink">{t('What’s New')}</span>
-              <span className="mt-1 block text-sm text-slate-500">See recent SaveLah features, improvements, and fixes.</span>
+              <span className="mt-1 block text-sm text-slate-500">See recent SaveX features, improvements, and fixes.</span>
             </span>
             <ArrowRight className="shrink-0 text-indigo-400 transition group-hover:translate-x-1" size={20} />
           </Link>
@@ -224,7 +224,7 @@ export function Settings() {
           )}
           <Card>
             <h2 className="mb-1 font-sora text-lg font-semibold text-ink">{t('Language')}</h2>
-            <p className="mb-5 text-sm text-slate-500">{t('Choose the language used throughout SaveLah.')}</p>
+            <p className="mb-5 text-sm text-slate-500">{t('Choose the language used throughout SaveX.')}</p>
             <Field label="Language">
               <Select value={language} onChange={(event) => setLanguage(event.target.value as 'en' | 'zh-CN')}>
                 <option value="en">English</option>
@@ -292,13 +292,13 @@ export function Settings() {
                   if (!item) return null;
                   const Icon = item.icon;
                   return (
-                    <span key={path} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium text-slate-500">
+                    <span key={path} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 text-xs font-medium text-slate-500">
                       <Icon size={18} />
                       <span className="max-w-full truncate">{t(item.shortLabel ?? item.label)}</span>
                     </span>
                   );
                 })}
-                <span className="flex min-h-14 flex-col items-center justify-center gap-1 text-[10px] text-slate-500">
+                <span className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-slate-500">
                   <Ellipsis size={18} />
                   {t('More')}
                 </span>
@@ -343,7 +343,7 @@ export function Settings() {
           </Card>
           <Card>
             <h2 className="mb-1 font-sora text-lg font-semibold text-ink">{t('Password')}</h2>
-            <p className="mb-5 text-sm text-slate-500">{t('Keep your SaveLah account protected.')}</p>
+            <p className="mb-5 text-sm text-slate-500">{t('Keep your SaveX account protected.')}</p>
             <form onSubmit={updatePassword} className="space-y-4">
               <Field label="New password"><Input type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required /></Field>
               <Button type="submit">Update password</Button>
@@ -354,7 +354,7 @@ export function Settings() {
         <Card>
           <div className="mb-5">
             <h2 className="font-sora text-lg font-semibold text-ink">{t('Category Management')}</h2>
-            <p className="mt-1 text-sm text-slate-600">{t('Active categories appear throughout SaveLah. Use the eye button to include or exclude a category from dashboard spending only.')}</p>
+            <p className="mt-1 text-sm text-slate-600">{t('Active categories appear throughout SaveX. Use the eye button to include or exclude a category from dashboard spending only.')}</p>
           </div>
 
           <form onSubmit={addCategory} className="mb-6 grid gap-4 sm:grid-cols-[1fr_120px_auto]">

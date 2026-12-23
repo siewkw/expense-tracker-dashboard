@@ -76,7 +76,7 @@ export function PwaInstallPrompt() {
       </button>
       <div className="pr-10">
         <BrandLogo size="sm" />
-        <p className="mt-3 text-sm text-slate-600">Install SaveLah for faster access in a standalone app window.</p>
+        <p className="mt-3 text-sm text-slate-600">Install SaveX for faster access in a standalone app window.</p>
       </div>
       {showIosHelp ? (
         <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">

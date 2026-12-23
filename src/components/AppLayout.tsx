@@ -57,7 +57,7 @@ function AccountLayout({ user }: { user: User }) {
         <div className="mb-6 flex items-center gap-3 px-2">
           <BrandLogo showName={false} />
           <div>
-            <p className="app-wordmark text-lg text-ink">SaveLah</p>
+            <p className="app-wordmark text-lg text-ink">SaveX</p>
             <p className="max-w-40 truncate text-xs text-slate-400">{user.email}</p>
           </div>
         </div>
@@ -99,7 +99,7 @@ function AccountLayout({ user }: { user: User }) {
           <div className="p-5">
             <div className="flex items-center justify-between">
               <div className="min-w-0">
-                <p className="eyebrow">SaveLah</p>
+                <p className="eyebrow">SaveX</p>
                 <h2 id="menu-title" className="text-3xl font-bold">{t('More')}</h2>
                 <p className="truncate text-sm text-slate-500">{user.email}</p>
               </div>
@@ -172,7 +172,7 @@ function AccountLayout({ user }: { user: User }) {
               end={to === '/'}
               className={({ isActive }) =>
                 clsx(
-                  'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium',
+                  'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-medium',
                   isActive ? 'text-brand-600' : 'text-slate-400',
                 )
               }
@@ -184,7 +184,7 @@ function AccountLayout({ user }: { user: User }) {
           <button
             onClick={() => menu.current?.showModal()}
             aria-haspopup="dialog"
-            className={clsx('flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', moreActive ? 'text-brand-600' : 'text-slate-400')}
+            className={clsx('flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium', moreActive ? 'text-brand-600' : 'text-slate-400')}
           >
             <Ellipsis size={21} />
             <span>{t('More')}</span>

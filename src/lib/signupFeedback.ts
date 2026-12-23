@@ -6,7 +6,7 @@ export function getSignupFeedback(error: SignupError, hasSession: boolean): Sign
   if (!error) {
     return hasSession
       ? null
-      : { kind: 'success', message: 'Check your inbox for a SaveLah confirmation link. Check spam if you don’t see it.' };
+      : { kind: 'success', message: 'Check your inbox for a SaveX confirmation link. Check spam if you don’t see it.' };
   }
 
   if (error.code === 'email_address_invalid' || error.code === 'validation_failed' && /email.*invalid/i.test(error.message ?? '')) {
@@ -14,7 +14,7 @@ export function getSignupFeedback(error: SignupError, hasSession: boolean): Sign
   }
 
   if (error.code === 'over_email_send_rate_limit' || /email rate limit exceeded/i.test(error.message ?? '')) {
-    return { kind: 'error', message: 'SaveLah can’t send more confirmation emails right now. Wait before trying again. If you already received a link, use that one.' };
+    return { kind: 'error', message: 'SaveX can’t send more confirmation emails right now. Wait before trying again. If you already received a link, use that one.' };
   }
 
   if (error.code === 'over_request_rate_limit' || error.status === 429) {

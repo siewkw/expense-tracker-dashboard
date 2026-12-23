@@ -82,7 +82,7 @@ export function TripDashboard() {
         </ChartCard>
         <ChartCard
           title="Spending by category"
-          description="Uses your existing SaveLah categories."
+          description="Uses your existing SaveX categories."
           empty={categoryData.length === 0}
           emptyMessage="No category spending yet."
         >

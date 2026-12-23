@@ -99,12 +99,6 @@
   box-shadow: none;
   padding: 0;
 }
-.living .expense-form .balance-panel label > span:first-child,
-.living :is(.text-xs, .text-\[11px\], .text-\[10px\], .eyebrow, .activity-filters label > span,
-  .recharts-cartesian-axis-tick-value) {
-  font-size: .8125rem;
-  line-height: 1.4;
-}
 .living .eyebrow { color: var(--muted); letter-spacing: .01em; text-transform: none; font-weight: 600; }
 .living .app-content { text-shadow: 0 1px 3px #04182e88; }
 .living :is(button, input, select, textarea) { text-shadow: none; }
@@ -236,14 +230,6 @@
 }
 .living .mobile-tabs a { padding: 0; }
 @media (max-width: 399px) {
-  /* Preserve the full accessible name and touch target in a six-item bar. */
-  .living .mobile-tabs[data-dense=true] > * > span:last-child {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-  }
   .living .mobile-tabs[data-dense=true] > * { min-height: 3rem; }
 }
 .living .mobile-tabs :is(a[aria-current], button.text-brand-600) { color: #bdfff2; }

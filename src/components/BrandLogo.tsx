@@ -26,11 +26,11 @@ export function BrandLogo({
   return (
     <div className={clsx('flex items-center gap-3', className)}>
       <img
-        src="/icons/icon-192.png?v=3"
+        src="/icons/icon-192.png?v=4"
         alt=""
-        className={clsx(imageSize, 'shrink-0 object-cover shadow-[0_10px_24px_rgba(76,43,211,0.24)]')}
+        className={clsx(imageSize, 'shrink-0 object-cover shadow-[0_5px_16px_rgba(0,35,55,0.28)]')}
       />
-      {showName ? <span className={clsx('app-wordmark', nameSize, inverse ? 'text-white' : 'text-ink')}>SaveLah</span> : null}
+      {showName ? <span className={clsx('app-wordmark', nameSize, inverse ? 'text-white' : 'text-ink')}>SaveX</span> : null}
     </div>
   );
 }

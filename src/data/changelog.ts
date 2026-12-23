@@ -13,6 +13,16 @@ export type ChangeLogEntry = {
 
 export const CHANGELOG: ChangeLogEntry[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-23',
+    title: 'Meet SaveX',
+    summary: 'Your accounts, records, and preferences stay the same.',
+    changes: [
+      { type: 'new', text: 'Look for the aqua wave icon and the SaveX name on Home.' },
+      { type: 'improved', text: 'Both themes now use your device’s system font.' },
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-07-30',
     title: 'Your dashboard, your shortcuts',
@@ -80,7 +90,7 @@ export const CHANGELOG: ChangeLogEntry[] = [
     version: '1.5.0',
     date: '2026-06-10',
     title: 'Cleaner spending insights',
-    summary: 'A neater mobile dashboard and a permanent home for SaveLah release notes.',
+    summary: 'A neater mobile dashboard and a permanent home for SaveX release notes.',
     changes: [
       { type: 'improved', text: 'Simplified the “Where it went” chart to show the five largest categories plus Others.' },
       { type: 'improved', text: 'Added a compact category list with amounts and percentages for easier mobile scanning.' },
@@ -103,11 +113,11 @@ export const CHANGELOG: ChangeLogEntry[] = [
   {
     version: '1.3.0',
     date: '2026-06-05',
-    title: 'The SaveLah redesign',
+    title: 'The mobile redesign',
     summary: 'A complete mobile-first visual refresh with a clearer, friendlier fintech experience.',
     changes: [
       { type: 'improved', text: 'Redesigned navigation, dashboard cards, transactions, budgets, reports, and Settings.' },
-      { type: 'new', text: 'Added the SaveLah brand, Sora typography, and new piggy-bank app icon.' },
+      { type: 'new', text: 'Introduced a new wordmark, Sora typography, and a piggy-bank app icon.' },
       { type: 'new', text: 'Added installable PWA support for iPhone, Android, and desktop.' },
       { type: 'improved', text: 'Optimized mobile forms, touch targets, bottom navigation, and quick expense entry.' },
     ],
