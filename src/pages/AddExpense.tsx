@@ -1,3 +1,4 @@
+import { nextMonthStart } from '../lib/month';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Field, Input, PageHeader, Select, TextArea } from '../components/ui';
@@ -129,6 +130,12 @@ export function AddExpense() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!user) return;
+    const recurring = repeatMonthly && !selectedTrip;
+    const nextMonth = recurring ? nextMonthStart(form.occurred_on.slice(0, 7)) : null;
+    if (recurring && !nextMonth) {
+      setMessage('Choose a complete expense date with a valid following month.');
+      return;
+    }
     setSaving(true);
     setMessage('');
 
@@ -174,9 +181,7 @@ export function AddExpense() {
       return;
     }
 
-    if (repeatMonthly && !selectedTrip) {
-      const [year, month] = form.occurred_on.split('-').map(Number);
-      const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+    if (nextMonth) {
       const { error: scheduleError } = await supabase.from('recurring_expenses').insert({
         user_id: user.id,
         merchant: form.merchant.trim() || selectedCategoryName,
