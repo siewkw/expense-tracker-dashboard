@@ -1,0 +1,10 @@
+# Cached npm packages contain third-party examples.
+.npm-cache/
+# Local XDG tool data is machine-specific.
+.xdg-data/
+# Windows application data is machine-specific.
+.localappdata/
+# Installed dependencies are third-party code.
+node_modules/
+# Production bundles duplicate the source code.
+dist/
