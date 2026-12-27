@@ -12,7 +12,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronRight, Percent, PiggyBank, Receipt
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, ErrorMessage, Skeleton } from '../components/ui';
 import { CHART_COLORS } from '../constants/finance';
-import { currentMonthDate, formatCurrency, formatPercent } from '../lib/format';
+import { currentMonthDate, formatChartDay, formatCurrency, formatPercent } from '../lib/format';
 import { useAuth } from '../providers/AuthProvider';
 import { useHomeRingPreference } from '../hooks/useHomeRingPreference';
 import { ringOptions, selectedRings } from '../lib/homeBudgetRings';
@@ -38,7 +38,7 @@ export function Dashboard() {
   });
   const currency = profile?.currency ?? 'MYR';
   const excludedCategoryCount = categories.filter((category) => category.exclude_from_dashboard).length;
-  const trend = dailySummary.map((item) => ({ date: item.day.slice(5), spending: item.spending, income: item.income }));
+  const trend = dailySummary.map((item) => ({ date: formatChartDay(item.day), spending: item.spending, income: item.income }));
   const peak = peakSpending(trend);
   const saved = netSaved(summary.income, summary.spending);
   const budgetStatus = summary.budgetAlert === 'critical' ? 'Critical' : summary.budgetAlert === 'warning' ? 'Keep an eye on this' : 'Looking good';
@@ -100,7 +100,7 @@ export function Dashboard() {
         <section className="balance-panel">
           <p className="eyebrow">{includeTravelExpenses ? 'Spending including travel' : thisMonth ? 'Spent this month' : 'Spending'}</p>
           <p className="balance-amount">{formatCurrency(summary.spending, currency)}</p>
-          <BudgetRings summary={summary} categoryRings={categoryRings} separate={living} />
+          <BudgetRings summary={summary} categoryRings={categoryRings} separate={living} wholePercent />
           {summary.budget > 0 && (
             <p className="mt-2 text-sm text-slate-600">{formatCurrency(summary.remainingBudget, currency)} left to spend</p>
           )}
@@ -242,7 +242,7 @@ export function Dashboard() {
               <LineChart data={trend}>
                 <XAxis dataKey="date" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
+                <Tooltip labelFormatter={(label) => `Date ${label}`} formatter={(value) => formatCurrency(Number(value), currency)} />
                 <Legend />
                 <Line type="monotone" dataKey="spending" stroke="#6cddc9" strokeWidth={3} dot={trend.length === 1} />
                 <Line type="monotone" dataKey="income" stroke="#ffbc77" strokeWidth={3} dot={trend.length === 1} />

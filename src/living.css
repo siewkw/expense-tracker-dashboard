@@ -197,6 +197,7 @@
   font-size: .9375rem;
 }
 .living .activity-list > :is(.activity-row, div) { margin-block: .625rem; }
+.living .activity-list .upcoming { color: var(--mint); }
 .living .activity-row > details { border-color: #d7f6ff47; }
 
 /* Inset surfaces for schedules, allocations, preferences and update notes. */

@@ -316,6 +316,24 @@ option { background: var(--field); color: var(--text); }
   background: var(--card);
   font-size: .9rem;
 }
+.activity-row .upcoming {
+  display: inline-block;
+  margin-block: .2rem;
+  padding: .1rem .45rem;
+  border-radius: 1rem;
+  background: #2dd4bf26;
+  font-size: .75rem;
+  font-weight: 600;
+}
+.activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .85rem;
+  overflow: hidden;
+}
+/* Clip the separator before the first segment of each wrapped line. */
+.activity-meta span { position: relative; max-width: 100%; }
+.activity-meta span::before { content: '·'; position: absolute; left: -.53rem; }
 .activity-row > :nth-child(3) { max-width: 38vw; }
 .activity-row + .activity-row { border-top: 1px solid var(--line); }
 .activity-row:first-child, :not(.activity-row) + .activity-row { border-radius: 1.2rem 1.2rem 0 0; }
