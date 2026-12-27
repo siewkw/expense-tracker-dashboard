@@ -1,10 +1,11 @@
+import { monthRange } from '../lib/month';
 import { BudgetRings } from '../components/BudgetRings';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Save, ShieldAlert } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, Card, ErrorMessage, Field, Input, PageHeader, Skeleton, StatCard } from '../components/ui';
 import { CHART_COLORS } from '../constants/finance';
-import { currentMonthDate, formatCurrency, formatPercent } from '../lib/format';
+import { monthKey, formatCurrency, formatPercent } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
 import { useFinanceData } from '../hooks/useFinanceData';
@@ -44,16 +45,6 @@ function getAlertStyle(alert: string) {
   return alertStyles[(alert in alertStyles ? alert : 'healthy') as BudgetAlert];
 }
 
-function monthEndDate(monthStart: string) {
-  const [year, month] = monthStart.split('-').map(Number);
-  const lastDay = new Date(year, month, 0).getDate();
-  return `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-}
-
-function toMonthStart(monthValue: string) {
-  return `${monthValue}-01`;
-}
-
 function isBudgetSpendingCategory(category: string) {
   return !['income', 'credit card repayment'].includes(category.trim().toLowerCase());
 }
@@ -68,7 +59,7 @@ function getUsageAlert(allocated: number, spent: number): BudgetAlert {
 
 export function Budgets() {
   const { user } = useAuth();
-  const [selectedMonth, setSelectedMonth] = useState(currentMonthDate());
+  const [{ start: selectedMonth, end: endDate }, setSelectedMonth] = useState(() => monthRange(monthKey())!);
   const [monthlyAmount, setMonthlyAmount] = useState('');
   const [allocationAmounts, setAllocationAmounts] = useState<AllocationAmounts>({});
   const {
@@ -83,7 +74,7 @@ export function Budgets() {
     includeWealth: false,
     applyDashboardExclusions: true,
     startDate: selectedMonth,
-    endDate: monthEndDate(selectedMonth),
+    endDate,
     budgetMonth: selectedMonth,
     recentTransactionLimit: 0,
   });
@@ -219,7 +210,10 @@ export function Budgets() {
             <Input
               type="month" className="!min-h-11 !w-auto !px-3"
               value={selectedMonth.slice(0, 7)}
-              onChange={(event) => setSelectedMonth(toMonthStart(event.target.value))}
+              onChange={(event) => {
+                const range = monthRange(event.target.value);
+                if (range) setSelectedMonth(range);
+              }}
             />
           </Field>
         }

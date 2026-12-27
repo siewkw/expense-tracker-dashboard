@@ -1,3 +1,4 @@
+import { daysInMonth } from './month.ts';
 import type { BiggestTransaction, Budget, Category, SpendingAnomaly } from '../types/database';
 
 export type CategorySpend = {
@@ -42,10 +43,7 @@ export function addDays(dateString: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function daysInMonth(dateString: string) {
-  const date = new Date(`${dateString}T00:00:00`);
-  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-}
+export { daysInMonth };
 
 export function dayOfMonth(dateString: string) {
   return new Date(`${dateString}T00:00:00`).getDate();

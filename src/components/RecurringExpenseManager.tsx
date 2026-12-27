@@ -1,3 +1,4 @@
+import { isCompleteMonth } from '../lib/month';
 import type { ComponentProps } from 'react';
 import { RecurringHistoryReview } from './RecurringHistoryReview';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -237,7 +238,13 @@ function RecurringExpenseManagerContent({
                     <Input type="number" min="1" max="31" value={form.day_of_month} onChange={(event) => setForm({ ...form, day_of_month: event.target.value })} required />
                   </Field>
                   <Field label="Starts from">
-                    <Input type="month" value={form.start_month} onChange={(event) => setForm({ ...form, start_month: event.target.value })} required />
+                    <Input
+                      type="month" value={form.start_month} required
+                      onChange={(event) => {
+                        const month = event.target.value;
+                        if (isCompleteMonth(month)) setForm({ ...form, start_month: month });
+                      }}
+                    />
                   </Field>
                   <div className="sm:col-span-2">
                     <Field label="Notes">

@@ -1,3 +1,4 @@
+import { isCompleteMonth } from '../lib/month';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Banknote, CalendarDays, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, ErrorMessage, Field, Input, PageHeader, Select, Skeleton, TextArea } from '../components/ui';
@@ -220,7 +221,13 @@ export function Income() {
                   />
                 </Field>
                 <Field label="Starting month">
-                  <Input type="month" value={form.start_month} onChange={(event) => setForm({ ...form, start_month: event.target.value })} required />
+                  <Input
+                    type="month" value={form.start_month} required
+                    onChange={(event) => {
+                      const month = event.target.value;
+                      if (isCompleteMonth(month)) setForm({ ...form, start_month: month });
+                    }}
+                  />
                 </Field>
               </div>
             )}
