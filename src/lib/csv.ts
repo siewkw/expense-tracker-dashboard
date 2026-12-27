@@ -24,6 +24,8 @@ export function downloadTextFile(filename: string, text: string, mimeType: strin
 
 export function toExcelHtml(rows: CsvRow[]) {
   const headers = Object.keys(rows[0] ?? {});
+  // HTML text nodes only. Escape & before < and >.
+  // nosemgrep: javascript.audit.detect-replaceall-sanitization.detect-replaceall-sanitization
   const cell = (value: string) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   return `<!doctype html><html><head><meta charset="utf-8" /></head><body><table><thead><tr>${headers
     .map((header) => `<th>${cell(header)}</th>`)

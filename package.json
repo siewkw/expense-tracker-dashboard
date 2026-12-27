@@ -8,6 +8,7 @@
     "prebuild": "npm run validate:env",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "lint": "eslint .",
+    "security": "semgrep scan --config p/default --config p/typescript --config p/react --config p/secrets --metrics=off --error .",
     "validate:env": "node scripts/validate-env.mjs",
     "test:env": "node --test tests/environment.test.mjs",
     "test:budgets": "node --experimental-strip-types --test tests/budgets.test.ts",
