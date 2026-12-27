@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatCurrency, monthKey } from '../src/lib/format.ts';
+import { formatChartDay, formatCurrency, monthKey } from '../src/lib/format.ts';
 
 const normalize = (value: string) => value.replace(/\s/g, '');
 
@@ -34,4 +34,19 @@ test('reporting month follows the device date at year rollover', () => {
     if (previousZone === undefined) delete process.env.TZ;
     else process.env.TZ = previousZone;
   }
+});
+
+test('chart labels preserve the calendar day written in dates and timestamps', () => {
+  assert.equal(formatChartDay('2026-12-27'), '27 Dec');
+  assert.equal(formatChartDay('2026-12-10T00:00:00.000Z'), '10 Dec');
+  assert.equal(formatChartDay('2026-12-10T00:00:00+08:00'), '10 Dec');
+  assert.equal(formatChartDay('2026-01-01T23:00:00-08:00'), '1 Jan');
+  assert.equal(formatChartDay('unknown'), 'unknown');
+  assert.equal(formatChartDay('2026-02-29'), '2026-02-29');
+});
+
+test('chart labels use UTC for midnight UTC and local dates for other instants', () => {
+  assert.equal(formatChartDay(new Date('2026-12-10T00:00:00Z')), '10 Dec');
+  assert.equal(formatChartDay(new Date(2026, 11, 27, 0)), '27 Dec');
+  assert.equal(formatChartDay(new Date(NaN)), '');
 });

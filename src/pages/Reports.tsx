@@ -1,7 +1,7 @@
 import { useLocalMonthRange } from '../hooks/useLocalMonthRange';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, ErrorMessage, PageHeader, Skeleton, StatCard } from '../components/ui';
-import { formatCurrency, formatPercent } from '../lib/format';
+import { formatChartDay, formatCurrency, formatPercent } from '../lib/format';
 import { useFinanceData } from '../hooks/useFinanceData';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { useTravelReportingPreference } from '../hooks/useTravelReportingPreference';
@@ -61,9 +61,9 @@ export function Reports() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} />
-                  <XAxis dataKey="day" tickFormatter={(day: string) => day.slice(5)} minTickGap={32} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="day" tickFormatter={formatChartDay} minTickGap={32} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis hide />
-                  <Tooltip formatter={(value) => [formatCurrency(Number(value), currency), 'Spending']} />
+                  <Tooltip labelFormatter={formatChartDay} formatter={(value) => [formatCurrency(Number(value), currency), 'Spending']} />
                   <Area dataKey="spending" type="monotone" stroke="#6cddc9" strokeWidth={3} fill="url(#daily-fill)" dot={dailySummary.length === 1} />
                 </AreaChart>
               </ResponsiveContainer>
