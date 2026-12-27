@@ -235,6 +235,8 @@ export function Transactions() {
   }
 
   // Only annotate adjacent rows. Never regroup or reorder the server's results.
+  const currentDate = today();
+  const headingKey = (date: string) => date > currentDate ? 'Upcoming' : date;
   const dateSorted = sortBy === 'date_desc' || sortBy === 'date_asc';
 
   return (
@@ -307,14 +309,17 @@ export function Transactions() {
         <div className="activity-list">
           {filteredTransactions.map((transaction, index) => (
             <Fragment key={transaction.id}>
-              {dateSorted && filteredTransactions[index - 1]?.occurred_on !== transaction.occurred_on && (
+              {dateSorted && (index === 0 || headingKey(filteredTransactions[index - 1].occurred_on) !== headingKey(transaction.occurred_on)) && (
                 <h2 className="text-lg font-semibold">
-                  <time dateTime={transaction.occurred_on}>
-                    {new Date(`${transaction.occurred_on}T00:00:00`).toLocaleDateString('en-MY', { day: 'numeric', month: 'long', year: 'numeric' })}
-                  </time>
+                  {transaction.occurred_on > currentDate ? <span className="upcoming">Upcoming</span> : (
+                    <time dateTime={transaction.occurred_on}>
+                      {new Date(`${transaction.occurred_on}T00:00:00`).toLocaleDateString('en-MY', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </time>
+                  )}
                 </h2>
               )}
               <MobileTransactionCard
+                upcoming={transaction.occurred_on > currentDate}
                 showDate={!dateSorted}
                 onViewPurchase={showPurchase}
                 viewingPurchase={Boolean(purchaseId)}
@@ -413,6 +418,7 @@ function EditExpenseForm({
 }
 
 function MobileTransactionCard({
+  upcoming,
   showDate,
   onViewPurchase,
   viewingPurchase,
@@ -429,6 +435,7 @@ function MobileTransactionCard({
   onCancel,
   onSave,
 }: {
+  upcoming: boolean;
   showDate: boolean;
   onViewPurchase: (id: string | null) => void;
   viewingPurchase: boolean;
@@ -458,9 +465,12 @@ function MobileTransactionCard({
       <CategoryTile category={transaction.category} />
       <div className="min-w-0">
         <p className="font-semibold">{transaction.merchant ?? transaction.category}</p>
-        <p className="mt-1 text-xs text-slate-500">
-          {showDate && <>{transaction.occurred_on} · </>}
-          {transaction.category} · {transaction.payment_method ?? '-'} · <span className="capitalize">{transaction.refund_of ? 'Refund' : transaction.type}</span>
+        {upcoming && <span className="upcoming">Upcoming</span>}
+        {(showDate || upcoming) && <time className="block text-xs" dateTime={transaction.occurred_on}>{transaction.occurred_on}</time>}
+        <p className="activity-meta mt-1 text-xs text-slate-500">
+          <span>{transaction.category}</span>
+          <span>{transaction.payment_method ?? '-'}</span>
+          <span className="capitalize">{transaction.refund_of ? 'Refund' : transaction.type}</span>
         </p>
         {transaction.refund_of && (
           <button type="button" className="min-h-11 text-left text-sm font-semibold text-brand-600"
@@ -477,12 +487,12 @@ function MobileTransactionCard({
           {formatCurrency(transaction.amount, currency)}
         </p>
         {!transaction.refund_of && !transaction.refunds?.length && (
-          <div className="flex">
-            <button type="button" className="grid size-11 place-items-center rounded-xl text-brand-600 hover:bg-slate-100" onClick={onEdit} aria-label="Edit">
-              <Pencil size={16} />
+          <div className="flex gap-2">
+            <button type="button" className="grid size-11 place-items-center rounded-xl border border-teal-300/40 bg-teal-400/15 text-brand-600 hover:bg-teal-400/25" onClick={onEdit} aria-label="Edit">
+              <Pencil size={20} />
             </button>
-            <button type="button" className="grid size-11 place-items-center rounded-xl text-red-600 hover:bg-slate-100" onClick={onDelete} aria-label="Delete">
-              <Trash2 size={16} />
+            <button type="button" className="grid size-11 place-items-center rounded-xl border border-red-300/50 bg-red-500/20 text-red-600 hover:bg-red-500/30" onClick={onDelete} aria-label="Delete">
+              <Trash2 size={20} />
             </button>
           </div>
         )}

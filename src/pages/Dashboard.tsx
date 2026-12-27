@@ -100,7 +100,7 @@ export function Dashboard() {
         <section className="balance-panel">
           <p className="eyebrow">{includeTravelExpenses ? 'Spending including travel' : thisMonth ? 'Spent this month' : 'Spending'}</p>
           <p className="balance-amount">{formatCurrency(summary.spending, currency)}</p>
-          <BudgetRings summary={summary} categoryRings={categoryRings} separate={living} />
+          <BudgetRings summary={summary} categoryRings={categoryRings} separate={living} wholePercent />
           {summary.budget > 0 && (
             <p className="mt-2 text-sm text-slate-600">{formatCurrency(summary.remainingBudget, currency)} left to spend</p>
           )}

@@ -4,6 +4,7 @@ import type { useFinanceData } from '../hooks/useFinanceData';
 
 type BudgetSummary = Pick<ReturnType<typeof useFinanceData>['summary'], 'budget' | 'budgetUsedPercent' | 'categoryBudgets'>;
 
+const ringPercent = new Intl.NumberFormat('en-MY', { style: 'percent', maximumFractionDigits: 0 });
 const categoryColors = ['var(--amber)', '#a9bfff'];
 
 function Ring({ radius, usage, color, width }: { radius: number; usage: number; color: string; width: number }) {
@@ -20,15 +21,19 @@ function Ring({ radius, usage, color, width }: { radius: number; usage: number; 
   );
 }
 
-export function BudgetRings({ summary, categoryRings, separate = false }: {
+export function BudgetRings({ summary, categoryRings, separate = false, wholePercent = false }: {
   summary: BudgetSummary;
   separate?: boolean;
+  wholePercent?: boolean;
   categoryRings?: BudgetSummary['categoryBudgets'];
 }) {
   if (summary.budget <= 0) return <p className="mt-3 text-sm text-slate-500">No budget set</p>;
 
   const automatic = automaticRing(summary.categoryBudgets);
   const rings = categoryRings ?? (automatic ? [automatic] : []);
+  const formatLabel = (usage: number) => wholePercent
+    ? ringPercent.format(Number.isFinite(usage) ? usage : 0)
+    : formatPercent(usage);
   if (separate) {
     const items = [
       { id: 'monthly', label: 'Monthly limit', usage: summary.budgetUsedPercent, color: 'var(--teal)' },
@@ -37,7 +42,7 @@ export function BudgetRings({ summary, categoryRings, separate = false }: {
     return (
       <div className="ring-row">
         {items.map(({ id, label, usage, color }) => {
-          const percent = formatPercent(usage);
+          const percent = formatLabel(usage);
           return (
             <div key={id}>
               <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -56,7 +61,7 @@ export function BudgetRings({ summary, categoryRings, separate = false }: {
 
   const compact = rings.length === 2;
   const width = compact ? 7 : 9;
-  const monthly = formatPercent(summary.budgetUsedPercent);
+  const monthly = formatLabel(summary.budgetUsedPercent);
   return (
     <div className="budget-rings">
       <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -73,7 +78,7 @@ export function BudgetRings({ summary, categoryRings, separate = false }: {
         {rings.map((budget, index) => (
           <p key={budget.id} className="text-slate-600">
             <span className="swatch" style={{ backgroundColor: categoryColors[index] }} />
-            {budget.category} · <span className="whitespace-nowrap">{formatPercent(budget.usedPercent)}</span>
+            {budget.category} · <span className="whitespace-nowrap">{formatLabel(budget.usedPercent)}</span>
           </p>
         ))}
       </div>
